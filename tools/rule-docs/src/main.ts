@@ -31,16 +31,17 @@ function rulesTable(rules: readonly Rule[]): string {
 }
 
 // 表の桁揃えは oxfmt に任せる。全角の幅の数え方を自前で再現すると、lint の整形と食い違う
-// `oxfmt` を名前で呼ぶと、Windows では .cmd ラッパーを shell 無しで起動できず ENOENT になる。
-// `shell: true` はラッパー経由で引数を再解釈するので避け、bin を node で直接起動する
-const OXFMT_BIN = join(
-  dirname(createRequire(import.meta.url).resolve("oxfmt/package.json")),
+// `vp` を名前で呼ぶと、Windows では .cmd ラッパーを shell 無しで起動できず ENOENT になる。
+// `shell: true` はラッパー経由で引数を再解釈するので避け、bin を node で直接起動する。
+// oxfmt を単体で呼ぶと、設定が vite.config.ts の `fmt` にあるので読めず、lint の整形と食い違う
+const VP_BIN = join(
+  dirname(createRequire(import.meta.url).resolve("vite-plus/package.json")),
   "bin",
-  "oxfmt",
+  "vp",
 );
 
 function format(markdown: string): string {
-  const result = spawnSync(process.execPath, [OXFMT_BIN, "--stdin-filepath=README.md"], {
+  const result = spawnSync(process.execPath, [VP_BIN, "fmt", "--stdin-filepath=README.md"], {
     cwd: ROOT,
     input: markdown,
     encoding: "utf8",

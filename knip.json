@@ -19,8 +19,8 @@
       "project": ["src/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts"]
     },
     "tools/rule-docs": {
-      // main.ts が `oxfmt/package.json` を resolve して bin を node で起動する。knip は辿らない。
-      "ignoreDependencies": ["oxfmt"]
+      // main.ts が `vite-plus/package.json` を resolve して bin を node で起動する。knip は辿らない。
+      "ignoreDependencies": ["vite-plus"]
     },
     "packages/score-model": {
       "project": ["src/**/*.ts", "tests/**/*.ts"]
