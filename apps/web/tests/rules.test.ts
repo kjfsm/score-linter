@@ -1,5 +1,5 @@
 import type { Settings } from "@score-linter/lint-app";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { loadSettings, saveSettings } from "../src/lib/rules";
 

@@ -1,6 +1,6 @@
 import type { MuseScore } from "@score-linter/musescore-api-types";
 import { generatedFrom } from "@score-linter/musescore-api-types";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { assertHostVersion, checkHostVersion, definePlugin, strictEnum } from "../src/plugin.ts";
 

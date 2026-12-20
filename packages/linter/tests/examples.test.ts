@@ -1,5 +1,5 @@
 import { buildScore } from "@score-linter/score-model";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { builtinRules } from "../src/rules/index.ts";
 import { runRule } from "./helpers.ts";

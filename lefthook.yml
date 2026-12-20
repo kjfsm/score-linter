@@ -1,0 +1,14 @@
+pre-commit:
+  jobs:
+    - name: format
+      glob: "*.{ts,tsx,js,mjs,json,jsonc,md,yml,yaml}"
+      run: pnpm exec vp fmt {staged_files}
+      stage_fixed: true
+
+# CI より先に手元で止める。全部の検証は pnpm verify（docs/agents/verification.md）。
+pre-push:
+  piped: true
+  jobs:
+    - run: pnpm lint
+    - run: pnpm typecheck
+    - run: pnpm test

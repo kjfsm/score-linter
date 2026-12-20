@@ -3,7 +3,7 @@ packages:
   - "apps/*"
   - "tools/*"
 
-# テストを持つパッケージがそれぞれ vitest を宣言する（turbo boundaries が未宣言の import を弾く）。版はここで揃える。
+# テストを持つパッケージがそれぞれ vite-plus を宣言する（turbo boundaries が未宣言の import を弾く）。版はここで揃える。
 catalog:
   "@vitest/coverage-v8": ^5.0.5
   vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
@@ -15,7 +15,7 @@ overrides:
 
 allowBuilds:
   esbuild: true
-  simple-git-hooks: true
+  lefthook: false
   gl: false
   workerd: false
 # vp は oxlint・oxfmt を cwd から先に探す。リポジトリの中の worktree(.claude/worktrees/)では親のチェックアウトの古い版を拾うので、手前に出す。

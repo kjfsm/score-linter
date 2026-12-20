@@ -1,6 +1,6 @@
 import type { ChordSpec, Fraction, MeasureSpec } from "@score-linter/score-model";
 import { buildScore } from "@score-linter/score-model";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { beatCrossingTie } from "../src/rules/beatCrossingTie.ts";
 import { runRule } from "./helpers.ts";

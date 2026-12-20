@@ -20,6 +20,6 @@
     "@score-linter/reader-musicxml": "workspace:*",
     "esbuild": "^0.28.2",
     "fflate": "^0.8.3",
-    "vitest": "catalog:"
+    "vite-plus": "catalog:"
   }
 }

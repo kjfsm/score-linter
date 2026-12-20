@@ -1,6 +1,6 @@
 import type { Issue, IssueLocation } from "@score-linter/linter";
 import { buildScore } from "@score-linter/score-model";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   type FileResult,

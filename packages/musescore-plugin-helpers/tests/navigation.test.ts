@@ -5,7 +5,7 @@ import type {
   Score,
   Segment,
 } from "@score-linter/musescore-api-types";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
   findMeasureByIndex,

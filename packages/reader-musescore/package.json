@@ -16,6 +16,6 @@
     "@score-linter/score-model": "workspace:*"
   },
   "devDependencies": {
-    "vitest": "catalog:"
+    "vite-plus": "catalog:"
   }
 }

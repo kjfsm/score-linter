@@ -57,11 +57,13 @@ export default defineConfig({
   },
   lint: {
     plugins: ["unicorn", "typescript", "oxc", "react", "jsx-a11y"],
+    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     categories: {
       correctness: "error",
       suspicious: "warn",
     },
     rules: {
+      "vite-plus/prefer-vite-plus-imports": "error",
       // `.sort()` を `.toSorted()` に置き換えろというルール。`toSorted` は ES2023 で、
       // QML 向けバンドル（scripts/build.ts）は target es2017。--fix が走ると
       // MuseScore 上で動かないコードになるため無効化する。

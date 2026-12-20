@@ -1,5 +1,5 @@
 import type { Score } from "@score-linter/musescore-api-types";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { withCmd } from "../src/cmd.ts";
 

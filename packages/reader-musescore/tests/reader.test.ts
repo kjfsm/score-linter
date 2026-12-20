@@ -1,7 +1,7 @@
 import type { MuseScore, Score as MsScore } from "@score-linter/musescore-api-types";
 import { connect } from "@score-linter/musescore-plugin-helpers";
 import type { Annotation, Chord, Directive, Score } from "@score-linter/score-model";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { readMuseScore } from "../src/reader.ts";
 

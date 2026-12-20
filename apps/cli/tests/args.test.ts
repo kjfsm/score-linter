@@ -1,5 +1,5 @@
 import { defineRule } from "@score-linter/linter";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   assertKnownRules,
