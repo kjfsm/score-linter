@@ -1,5 +1,5 @@
 import type { Chord } from "@score-linter/musescore-api-types";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { getArticulationNames } from "../src/articulation.ts";
 

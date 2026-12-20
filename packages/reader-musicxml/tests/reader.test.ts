@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import type { Annotation, Chord, Rest, Score } from "@score-linter/score-model";
 import { TICKS_PER_QUARTER, tpcToAlter, tpcToName } from "@score-linter/score-model";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { readMusicXml } from "../src/reader.ts";
 

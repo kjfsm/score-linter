@@ -1,5 +1,5 @@
 import type { ScoreElement } from "@score-linter/musescore-api-types";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import type { Hairpin } from "../src/hairpin.ts";
 import { getHairpinRange, isHairpin } from "../src/hairpin.ts";

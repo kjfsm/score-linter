@@ -10,6 +10,6 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tests"
   },
   "devDependencies": {
-    "vitest": "catalog:"
+    "vite-plus": "catalog:"
   }
 }

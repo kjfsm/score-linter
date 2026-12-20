@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { builtinRules, createLinter } from "@score-linter/linter";
 import { readMusicXmlBytes } from "@score-linter/reader-musicxml";
-import { describe, test } from "vitest";
+import { describe, test } from "vite-plus/test";
 
 const SCORES = join(import.meta.dirname, "..", "..", "..", "fixtures", "scores");
 const FILES = {

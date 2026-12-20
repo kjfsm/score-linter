@@ -1,5 +1,5 @@
 import { buildScore } from "@score-linter/score-model";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { conLegnoArco } from "../src/rules/conLegnoArco.ts";
 import { divUnis } from "../src/rules/divUnis.ts";

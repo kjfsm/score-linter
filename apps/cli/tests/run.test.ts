@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { ReportedIssue } from "@score-linter/lint-app";
 import { defineRule, type Rule, type RuleTier } from "@score-linter/linter";
 import type { Score } from "@score-linter/score-model";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { EXIT_ERROR, EXIT_ISSUES, EXIT_OK, meetsThreshold, type RunIO, run } from "../src/run.ts";
 

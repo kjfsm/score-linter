@@ -1,6 +1,6 @@
 import { defineRule, type Rule, type RuleMeta } from "@score-linter/linter";
 import { buildScore } from "@score-linter/score-model";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { createLintApp } from "../src/app.ts";
 import type { Settings } from "../src/settings.ts";

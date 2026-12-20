@@ -14,6 +14,6 @@
     "@score-linter/musescore-api-types": "workspace:*"
   },
   "devDependencies": {
-    "vitest": "catalog:"
+    "vite-plus": "catalog:"
   }
 }

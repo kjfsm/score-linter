@@ -1,6 +1,6 @@
 import type { BarlineKind } from "@score-linter/score-model";
 import { buildScore } from "@score-linter/score-model";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { codaSegno } from "../src/rules/codaSegno.ts";
 import { courtesyAccidental } from "../src/rules/courtesyAccidental.ts";

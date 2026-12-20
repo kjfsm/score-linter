@@ -6,7 +6,7 @@ import { readMuseScore } from "@score-linter/reader-musescore";
 import { duetScore, host } from "@score-linter/reader-musescore/testing";
 import { readMusicXml } from "@score-linter/reader-musicxml";
 import type { Score } from "@score-linter/score-model";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 // 実際の MuseScore のどの版とも違う値。ホストの enum 経由で解決されることを確かめる。
 const duetXml = readFileSync(

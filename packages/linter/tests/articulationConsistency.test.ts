@@ -1,6 +1,6 @@
 import type { ChordSpec, PartGroup } from "@score-linter/score-model";
 import { buildScore } from "@score-linter/score-model";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { slurTieArticulationConsistency } from "../src/rules/slurTieArticulationConsistency.ts";
 import { bracketGroupKeyOf } from "../src/rules/support/common.ts";

@@ -1,5 +1,5 @@
 import type { EngravingItem } from "@score-linter/musescore-api-types";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { getAnnotationStaffIdx, getAnnotationText } from "../src/annotations.ts";
 

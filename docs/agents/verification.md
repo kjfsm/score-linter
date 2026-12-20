@@ -6,7 +6,7 @@
 pnpm verify
 ```
 
-`turbo boundaries`(層の境界)のあと、`turbo run lint knip docs:check typecheck test build package test:e2e` を回す。lint は `oxlint && oxfmt --check`、型は `tsc --noEmit`、テストは `vitest run --coverage`。
+`turbo boundaries`(層の境界)のあと、`turbo run lint knip docs:check typecheck test build package test:e2e` を回す。lint は `vp lint && vp fmt --check`、型は `tsc --noEmit`、テストは `vp test run --coverage`。
 
 - 1つだけ回すときは `pnpm lint`・`pnpm typecheck`・`pnpm test`。整形の自動修正は `pnpm lint:fix`。
 - プラグインのバンドルを QJSEngine で動かし QML を `qmllint` で見る検査は、Python が要るので `verify` の外にある(`apps/plugin/qjs/`)。CI とリリースだけが回す。

@@ -1,5 +1,5 @@
 import { buildScore } from "@score-linter/score-model";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { crescTextResolution } from "../src/rules/crescTextResolution.ts";
 import { duplicateDynamics } from "../src/rules/duplicateDynamics.ts";

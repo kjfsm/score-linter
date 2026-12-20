@@ -1,6 +1,6 @@
 import type { ChordSpec, Fraction, MeasureSpec, VoiceEventSpec } from "@score-linter/score-model";
 import { buildScore } from "@score-linter/score-model";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { mergeableTie } from "../src/rules/mergeableTie.ts";
 import { restGrouping } from "../src/rules/restGrouping.ts";

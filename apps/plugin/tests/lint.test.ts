@@ -5,7 +5,7 @@ import type { Settings } from "@score-linter/lint-app";
 import type { MuseScore } from "@score-linter/musescore-api-types";
 import { duetScore, host } from "@score-linter/reader-musescore/testing";
 import { readMusicXml } from "@score-linter/reader-musicxml";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { app, formatForCopy, lintCurrentScore, selectionFor } from "../src/lint.ts";
 

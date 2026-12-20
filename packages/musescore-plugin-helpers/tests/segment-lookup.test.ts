@@ -1,5 +1,5 @@
 import type { Segment } from "@score-linter/musescore-api-types";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { getClefTypeAt, getKeySigAt } from "../src/element-types.ts";
 

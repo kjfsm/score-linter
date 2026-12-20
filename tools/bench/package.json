@@ -12,6 +12,7 @@
     "@score-linter/reader-musicxml": "workspace:*"
   },
   "devDependencies": {
+    "vite-plus": "catalog:",
     "vitest": "catalog:"
   }
 }

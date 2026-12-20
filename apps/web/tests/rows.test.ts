@@ -1,5 +1,5 @@
 import type { ReportedIssue } from "@score-linter/lint-app";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { exportResults, summarize, toRows } from "../src/lib/rows";
 
