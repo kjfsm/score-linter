@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -30,12 +31,21 @@ function rulesTable(rules: readonly Rule[]): string {
 }
 
 // 表の桁揃えは oxfmt に任せる。全角の幅の数え方を自前で再現すると、lint の整形と食い違う
+// `oxfmt` を名前で呼ぶと、Windows では .cmd ラッパーを shell 無しで起動できず ENOENT になる。
+// `shell: true` はラッパー経由で引数を再解釈するので避け、bin を node で直接起動する
+const OXFMT_BIN = join(
+  dirname(createRequire(import.meta.url).resolve("oxfmt/package.json")),
+  "bin",
+  "oxfmt",
+);
+
 function format(markdown: string): string {
-  const result = spawnSync("oxfmt", ["--stdin-filepath=README.md"], {
+  const result = spawnSync(process.execPath, [OXFMT_BIN, "--stdin-filepath=README.md"], {
     cwd: ROOT,
     input: markdown,
     encoding: "utf8",
   });
+  if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`oxfmt が失敗しました: ${result.stderr}`);
   return result.stdout;
 }
