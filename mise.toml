@@ -1,4 +1,3 @@
-# Workers Builds は mise.toml を読まず .node-version を読むので、Node の主版を .node-version と揃える
 [tools]
 node = "26.15.0"
 pnpm = "12.29.0"
