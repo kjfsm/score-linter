@@ -32,3 +32,5 @@ MuseScore 4 向け静的解析プラグイン。pnpm monorepo。ビルド・テ�
   を直して `pnpm generate:types` で作り直す。
 - MuseScore API を扱う処理が helpers に足りなければ、`reader-musescore` やホストで回避せず helpers に足す。
 - helpers は MuseScore API の言い換えに徹する。Score のための読み取り（強弱記号の文字化・綴り・小節線の分類など）は `reader-musescore` に置く。
+
+検証ゲートの詳細は [docs/agents/verification.md](docs/agents/verification.md)。
