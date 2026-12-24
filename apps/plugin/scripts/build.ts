@@ -1,10 +1,9 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { fileURLToPath } from "node:url";
 
 import * as esbuild from "esbuild";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const __dirname = import.meta.dirname;
 const ROOT = path.join(__dirname, "..");
 
 async function main() {
@@ -20,7 +19,9 @@ async function main() {
   });
 
   const [bundle] = result.outputFiles;
-  if (!bundle) throw new Error("esbuild が出力ファイルを返しませんでした");
+  if (!bundle) {
+    throw new Error("esbuild が出力ファイルを返しませんでした");
+  }
   const raw = bundle.text;
 
   // QML の import "bundle.js" as Bundle からは、トップレベルの var しか見えない
@@ -66,7 +67,7 @@ async function main() {
   console.log("✓ Copied qml/");
 }
 
-main().catch((e) => {
-  console.error(e);
+main().catch((error: unknown) => {
+  console.error(error);
   process.exit(1);
 });

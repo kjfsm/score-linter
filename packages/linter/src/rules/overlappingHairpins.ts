@@ -54,7 +54,9 @@ export const overlappingHairpins = defineRule({
             },
           });
         }
-        if (!previous || hp.endTick > previous.endTick) previous = hp;
+        if (!previous || hp.endTick > previous.endTick) {
+          previous = hp;
+        }
       }
     }
   },

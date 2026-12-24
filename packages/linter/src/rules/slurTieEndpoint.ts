@@ -48,12 +48,16 @@ export const slurTieEndpoint = defineRule({
   },
   run({ score, report }) {
     for (const { index: staff } of score.staves) {
-      if (tiesOn(score, staff).length === 0) continue;
+      if (tiesOn(score, staff).length === 0) {
+        continue;
+      }
       const chords = staffChords(score, staff);
       const ties = tieEnds(score, staff);
       for (const slur of slursOn(score, staff)) {
         // 単一音のスラーは slur-single-note が受け持つ
-        if (slur.startTick === slur.endTick) continue;
+        if (slur.startTick === slur.endTick) {
+          continue;
+        }
         const first = chords.at(slur.voice, slur.startTick);
         const last = chords.at(slur.voice, slur.endTick);
         const at = (tick: number) => ({

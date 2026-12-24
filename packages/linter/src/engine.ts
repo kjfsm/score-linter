@@ -21,8 +21,9 @@ function formatMessage(rule: Rule, report: Report): string {
   const data = report.data ?? {};
   // {{measure:key}} のような lint-app のプレースホルダは \w+ に当たらないので、ここでは触れない
   return template.replace(/\{(\w+)\}/g, (_, key: string) => {
-    if (!(key in data))
+    if (!(key in data)) {
       throw new Error(`'${report.messageId}' の {${key}} に渡す data がありません`);
+    }
     return String(data[key]);
   });
 }
@@ -43,9 +44,9 @@ export interface RuleTiming {
 
 export interface LintResult {
   /** ルールの順、ルールの中では報告した順。並べ替えは lint-app が行う。 */
-  issues: Issue[];
+  issues: Array<Issue>;
   /** `createLinter` に時計を渡したときだけ埋まる。 */
-  timings: RuleTiming[];
+  timings: Array<RuleTiming>;
 }
 
 export interface LinterOptions {
@@ -54,7 +55,7 @@ export interface LinterOptions {
 }
 
 export interface Linter {
-  readonly rules: readonly Rule[];
+  readonly rules: ReadonlyArray<Rule>;
   lint(score: Score, config?: LinterConfig): LintResult;
 }
 
@@ -95,10 +96,12 @@ function issueFrom(score: Score, rule: Rule, report: Report): Issue {
  * ルールの一覧からリンターを作る。登録表をモジュールに持たないので、
  * テストごとに別の組み合わせを並行して作れる。
  */
-export function createLinter(rules: readonly Rule[], options: LinterOptions = {}): Linter {
+export function createLinter(rules: ReadonlyArray<Rule>, options: LinterOptions = {}): Linter {
   const seen = new Set<string>();
   for (const rule of rules) {
-    if (seen.has(rule.id)) throw new Error(`ルール id '${rule.id}' が重複しています`);
+    if (seen.has(rule.id)) {
+      throw new Error(`ルール id '${rule.id}' が重複しています`);
+    }
     seen.add(rule.id);
   }
   const { now } = options;
@@ -106,11 +109,13 @@ export function createLinter(rules: readonly Rule[], options: LinterOptions = {}
   return {
     rules,
     lint(score, config = {}) {
-      const issues: Issue[] = [];
-      const timings: RuleTiming[] = [];
+      const issues: Array<Issue> = [];
+      const timings: Array<RuleTiming> = [];
       for (const rule of rules) {
-        if (!isRuleEnabled(rule, config)) continue;
-        const found: Issue[] = [];
+        if (!isRuleEnabled(rule, config)) {
+          continue;
+        }
+        const found: Array<Issue> = [];
         const started = now?.();
         try {
           rule.run({
@@ -125,12 +130,14 @@ export function createLinter(rules: readonly Rule[], options: LinterOptions = {}
             ruleId: "internal",
             severity: "error",
             category: "internal",
-            message: `ルール '${rule.id}' の実行中にエラー: ${error}`,
+            message: `ルール '${rule.id}' の実行中にエラー: ${String(error)}`,
             at: { partId: null, staff: null, measure: 0, tick: 0 },
             detail: null,
           });
         }
-        if (now && started !== undefined) timings.push({ ruleId: rule.id, ms: now() - started });
+        if (now && started !== undefined) {
+          timings.push({ ruleId: rule.id, ms: now() - started });
+        }
       }
       return { issues, timings };
     },

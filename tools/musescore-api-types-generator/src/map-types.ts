@@ -1,6 +1,6 @@
 export interface TypeMappingResult {
   ts: string;
-  warnings: string[];
+  warnings: Array<string>;
 }
 
 const PRIMITIVE_NUMBER = new Set([
@@ -41,14 +41,16 @@ const STRIP_NAMESPACES = [
 ];
 
 export function mapType(cppType: string, knownClasses: Set<string>): TypeMappingResult {
-  const warnings: string[] = [];
+  const warnings: Array<string> = [];
   const ts = mapInner(cppType, knownClasses, warnings);
   return { ts, warnings };
 }
 
-function mapInner(raw: string, knownClasses: Set<string>, warnings: string[]): string {
+function mapInner(raw: string, knownClasses: Set<string>, warnings: Array<string>): string {
   const cleaned = stripCvAndRefs(raw).trim();
-  if (cleaned === "" || cleaned === "void") return "void";
+  if (cleaned === "" || cleaned === "void") {
+    return "void";
+  }
   if (cleaned.endsWith("*")) {
     const inner = mapInner(cleaned.slice(0, -1).trim(), knownClasses, warnings);
     return inner.includes(" ") || inner.includes("|") ? `(${inner}) | null` : `${inner} | null`;
@@ -77,14 +79,30 @@ function mapInner(raw: string, knownClasses: Set<string>, warnings: string[]): s
     return "unknown";
   }
   const stripped = stripNamespaces(cleaned);
-  if (PRIMITIVE_NUMBER.has(stripped)) return "number";
-  if (PRIMITIVE_BOOLEAN.has(stripped)) return "boolean";
-  if (PRIMITIVE_STRING.has(stripped)) return "string";
-  if (stripped === "QVariant" || stripped === "QJSValue") return "unknown";
-  if (stripped === "QVariantList") return "unknown[]";
-  if (stripped === "QVariantMap") return "Record<string, unknown>";
-  if (knownClasses.has(stripped)) return stripped;
-  if (/^[A-Z]\w*$/.test(stripped)) return stripped;
+  if (PRIMITIVE_NUMBER.has(stripped)) {
+    return "number";
+  }
+  if (PRIMITIVE_BOOLEAN.has(stripped)) {
+    return "boolean";
+  }
+  if (PRIMITIVE_STRING.has(stripped)) {
+    return "string";
+  }
+  if (stripped === "QVariant" || stripped === "QJSValue") {
+    return "unknown";
+  }
+  if (stripped === "QVariantList") {
+    return "unknown[]";
+  }
+  if (stripped === "QVariantMap") {
+    return "Record<string, unknown>";
+  }
+  if (knownClasses.has(stripped)) {
+    return stripped;
+  }
+  if (/^[A-Z]\w*$/.test(stripped)) {
+    return stripped;
+  }
   warnings.push(`Unmapped type: ${cleaned}`);
   return "unknown";
 }
@@ -113,18 +131,26 @@ function stripNamespaces(s: string): string {
   return out;
 }
 
-function matchTemplate(s: string): { name: string; args: string[] } | null {
+function matchTemplate(s: string): { name: string; args: Array<string> } | null {
   const open = s.indexOf("<");
-  if (open < 0) return null;
-  if (!s.endsWith(">")) return null;
+  if (open < 0) {
+    return null;
+  }
+  if (!s.endsWith(">")) {
+    return null;
+  }
   const name = stripNamespaces(s.slice(0, open).trim());
   const inner = s.slice(open + 1, -1);
-  const args: string[] = [];
+  const args: Array<string> = [];
   let depth = 0;
   let buf = "";
   for (const ch of inner) {
-    if (ch === "<") depth++;
-    if (ch === ">") depth--;
+    if (ch === "<") {
+      depth++;
+    }
+    if (ch === ">") {
+      depth--;
+    }
     if (ch === "," && depth === 0) {
       args.push(buf.trim());
       buf = "";
@@ -132,6 +158,8 @@ function matchTemplate(s: string): { name: string; args: string[] } | null {
       buf += ch;
     }
   }
-  if (buf.trim()) args.push(buf.trim());
+  if (buf.trim()) {
+    args.push(buf.trim());
+  }
   return { name, args };
 }

@@ -37,9 +37,13 @@ export const finalBarline = defineRule({
   run({ score, report }) {
     const bars = score.staves[TOP_STAFF]?.barlines ?? [];
     const [head, ...rest] = bars;
-    if (!head) return;
+    if (!head) {
+      return;
+    }
     const last = rest.reduce((best, bar) => (bar.tick > best.tick ? bar : best), head);
-    if (last.kind === "final") return;
+    if (last.kind === "final") {
+      return;
+    }
     report({
       at: { staff: TOP_STAFF, measure: last.measure, tick: last.tick },
       messageId: "notFinal",

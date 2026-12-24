@@ -46,14 +46,20 @@ export const extremeSpelling = defineRule({
       const seen = new Set<string>();
       for (const { chord } of chordsInOrder(score, [staff])) {
         const key = keyAt(score, staff, chord.tick);
-        if (key === null) continue;
+        if (key === null) {
+          continue;
+        }
         // 調の幹音は tpc で 13+key（F の位置）から 19+key（B の位置）に並ぶ
         const low = 13 + key - SPELLING_REACH;
         const high = 19 + key + SPELLING_REACH;
         for (const note of chord.notes) {
-          if (note.tpc >= low && note.tpc <= high) continue;
+          if (note.tpc >= low && note.tpc <= high) {
+            continue;
+          }
           const dedupe = `${chord.measure}:${note.tpc}`;
-          if (seen.has(dedupe)) continue;
+          if (seen.has(dedupe)) {
+            continue;
+          }
           seen.add(dedupe);
           report({
             at: { staff, measure: chord.measure, tick: chord.tick },

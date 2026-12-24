@@ -1,10 +1,9 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { fileURLToPath } from "node:url";
 
 import * as esbuild from "esbuild";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const __dirname = import.meta.dirname;
 const ROOT = path.join(__dirname, "..");
 const OUT = path.join(ROOT, "dist", "score-lint.mjs");
 
@@ -31,7 +30,7 @@ async function main() {
   console.log(`✓ Built dist/score-lint.mjs (${sizeKb} KB)`);
 }
 
-main().catch((e) => {
-  console.error(e);
+main().catch((error: unknown) => {
+  console.error(error);
   process.exit(1);
 });

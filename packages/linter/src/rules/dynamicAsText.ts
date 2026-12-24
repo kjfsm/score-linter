@@ -22,7 +22,9 @@ export const dynamicAsText = defineRule({
   },
   run({ score, report }) {
     for (const a of ofKind(score.annotations, "text")) {
-      if (!directiveOf(a, "dynamic")) continue;
+      if (!directiveOf(a, "dynamic")) {
+        continue;
+      }
       const staff = staffOfScope(score, a.scope);
       report({
         at: { ...(staff !== undefined ? { staff } : {}), measure: a.measure, tick: a.tick },

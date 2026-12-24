@@ -9,7 +9,7 @@ import { runRule } from "./helpers.ts";
 const q = { numerator: 1, denominator: 4 };
 const half = { numerator: 1, denominator: 2 };
 
-const names = (...partNames: string[]) => partNames.map((name) => ({ name }));
+const names = (...partNames: Array<string>) => partNames.map((name) => ({ name }));
 
 const run = (score: ReturnType<typeof buildScore>, options?: unknown) =>
   runRule(slurTieArticulationConsistency, score, options);
@@ -43,7 +43,7 @@ describe("slur-tie-articulation-consistency", () => {
     expect(issues[0]?.detail).toMatchObject({ comparedToStaffIdx: 0 });
   });
 
-  const twoPlainStaves: ChordSpec[] = [
+  const twoPlainStaves: Array<ChordSpec> = [
     { staff: 0, tick: 0, duration: q },
     { staff: 1, tick: 0, duration: q },
   ];
@@ -115,7 +115,7 @@ describe("slur-tie-articulation-consistency の比較範囲オプション", () 
    * 4 譜表すべてが同じリズムで、staff 0 だけスタッカートが付いている。
    * 全体比較なら staff 1/2/3 の 3 件、括弧で 2 本ずつに割ると staff 1 の 1 件だけになる。
    */
-  const fourStaves = (partGroups: PartGroup[]) =>
+  const fourStaves = (partGroups: Array<PartGroup>) =>
     buildScore({
       parts: names("Fl1", "Fl2", "Vn1", "Vn2"),
       partGroups,
@@ -127,7 +127,7 @@ describe("slur-tie-articulation-consistency の比較範囲オプション", () 
       })),
     });
 
-  const pairs: PartGroup[] = [
+  const pairs: Array<PartGroup> = [
     { symbol: "square", firstStaff: 0, staffCount: 2 },
     { symbol: "square", firstStaff: 2, staffCount: 2 },
   ];
@@ -157,7 +157,7 @@ describe("slur-tie-articulation-consistency の比較範囲オプション", () 
   });
 
   it("括弧に属さないパートは比較対象から外れる", () => {
-    const partial: PartGroup[] = [{ symbol: "square", firstStaff: 0, staffCount: 2 }];
+    const partial: Array<PartGroup> = [{ symbol: "square", firstStaff: 0, staffCount: 2 }];
     // staff 2/3 はどの括弧にも属さないので、検出は staff 1 の 1 件だけ
     expect(run(fourStaves(partial), { scope: "group" })).toHaveLength(1);
   });
@@ -174,7 +174,7 @@ describe("slur-tie-articulation-consistency の比較範囲オプション", () 
 });
 
 describe("bracketGroupKeyOf", () => {
-  const scoreOf = (partGroups: PartGroup[]) =>
+  const scoreOf = (partGroups: Array<PartGroup>) =>
     buildScore({ parts: Array.from({ length: 6 }, (_, i) => ({ name: `P${i}` })), partGroups });
 
   it("該当する括弧が無ければ null を返す（呼び出し側が全体比較へフォールバックする）", () => {
@@ -195,7 +195,7 @@ describe("bracketGroupKeyOf", () => {
     expect(keyOf!(3)).toBeNull();
   });
 
-  const nested: PartGroup[] = [
+  const nested: Array<PartGroup> = [
     { symbol: "bracket", firstStaff: 0, staffCount: 4 },
     { symbol: "square", firstStaff: 0, staffCount: 2 },
     { symbol: "square", firstStaff: 2, staffCount: 2 },

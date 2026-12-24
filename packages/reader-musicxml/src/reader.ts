@@ -12,8 +12,10 @@ import { createScoreBuilder, TICKS_PER_QUARTER, toTpc } from "@score-linter/scor
 
 import { articulationNameOf } from "./articulations.ts";
 import { durationFromDivisions, durationFromType } from "./duration.ts";
-import { readPartGroupDrafts, resolvePartGroups, type StaffRange } from "./partGroups.ts";
-import { type ClefState, clefFrom, DEFAULT_CLEF, toMidiPitch, toStaffLine } from "./pitch.ts";
+import { readPartGroupDrafts, resolvePartGroups } from "./partGroups.ts";
+import type { StaffRange } from "./partGroups.ts";
+import { clefFrom, DEFAULT_CLEF, toMidiPitch, toStaffLine } from "./pitch.ts";
+import type { ClefState } from "./pitch.ts";
 import {
   attr,
   child,
@@ -26,8 +28,8 @@ import {
   parseXml,
   tagOf,
   textOf,
-  type XNode,
 } from "./xml.ts";
+import type { XNode } from "./xml.ts";
 
 /**
  * 小節内の相対位置。小節の長さは全パートを見終わるまで決まらないので、絶対 tick へは
@@ -46,7 +48,7 @@ interface ChordDraft extends Placed {
   duration: Fraction | null;
   tuplet: boolean;
   fermata: boolean;
-  notes: Note[];
+  notes: Array<Note>;
   articulations: Set<string>;
 }
 
@@ -90,16 +92,16 @@ interface SpanDraft {
 }
 
 interface ScoreDraft {
-  drafts: Draft[];
+  drafts: Array<Draft>;
   /** 全パートの最大値。 */
-  measureLengths: number[];
+  measureLengths: Array<number>;
   /** 最初に見つけたパートの値。 */
-  timeSignatures: (TimeSignature | undefined)[];
+  timeSignatures: Array<TimeSignature | undefined>;
   /** 最初のパートの `<measure number>`。 */
-  labels: (string | undefined)[];
-  hairpins: SpanDraft[];
-  slurs: SpanDraft[];
-  ties: SpanDraft[];
+  labels: Array<string | undefined>;
+  hairpins: Array<SpanDraft>;
+  slurs: Array<SpanDraft>;
+  ties: Array<SpanDraft>;
 }
 
 function numberOr(node: XNode, tag: string, fallback: number): number {
@@ -120,9 +122,13 @@ const BEAT_UNIT_FACTOR: Record<string, number> = {
 function metronomeBpm(metronome: XNode): number | null {
   const unit = childText(metronome, "beat-unit");
   const perMinute = childNumber(metronome, "per-minute");
-  if (unit === undefined || perMinute === undefined) return null;
+  if (unit === undefined || perMinute === undefined) {
+    return null;
+  }
   const factor = BEAT_UNIT_FACTOR[unit];
-  if (factor === undefined) return null;
+  if (factor === undefined) {
+    return null;
+  }
   const dotted = hasChild(metronome, "beat-unit-dot") ? 1.5 : 1;
   return perMinute * factor * dotted;
 }
@@ -135,7 +141,7 @@ function metronomeText(metronome: XNode): string {
 }
 
 // <sound> の再生の指示のうち、反復記号として読めるもの
-const SOUND_REPEATS: readonly [string, RepeatMark][] = [
+const SOUND_REPEATS: ReadonlyArray<[string, RepeatMark]> = [
   ["segno", "segno"],
   ["coda", "coda"],
   ["fine", "fine"],
@@ -144,12 +150,14 @@ const SOUND_REPEATS: readonly [string, RepeatMark][] = [
   ["tocoda", "to-coda"],
 ];
 
-function soundRepeats(sound: XNode): RepeatMark[] {
-  const marks: RepeatMark[] = [];
+function soundRepeats(sound: XNode): Array<RepeatMark> {
+  const marks: Array<RepeatMark> = [];
   for (const [name, mark] of SOUND_REPEATS) {
     const value = attr(sound, name);
     // dacapo は yes/no、それ以外は飛び先のラベル（空でなければよい）
-    if (value !== undefined && value !== "" && value !== "no") marks.push(mark);
+    if (value !== undefined && value !== "" && value !== "no") {
+      marks.push(mark);
+    }
   }
   return marks;
 }
@@ -161,9 +169,15 @@ function barlineKindOf(barline: XNode): BarlineKind | null {
       .map((r) => attr(r, "direction") ?? "")
       .filter(Boolean),
   );
-  if (directions.has("forward") && directions.has("backward")) return "repeat-both";
-  if (directions.has("forward")) return "repeat-start";
-  if (directions.has("backward")) return "repeat-end";
+  if (directions.has("forward") && directions.has("backward")) {
+    return "repeat-both";
+  }
+  if (directions.has("forward")) {
+    return "repeat-start";
+  }
+  if (directions.has("backward")) {
+    return "repeat-end";
+  }
 
   switch (childText(barline, "bar-style")) {
     case "light-heavy":
@@ -185,14 +199,18 @@ class VoiceAssigner {
   private readonly byStaff = new Map<number, Map<string, number>>();
 
   resolve(staff: number, voice: string | undefined): number {
-    if (voice === undefined || voice === "") return 0;
+    if (voice === undefined || voice === "") {
+      return 0;
+    }
     let map = this.byStaff.get(staff);
     if (!map) {
       map = new Map();
       this.byStaff.set(staff, map);
     }
     const known = map.get(voice);
-    if (known !== undefined) return known;
+    if (known !== undefined) {
+      return known;
+    }
     const assigned = Math.min(map.size, 3);
     map.set(voice, assigned);
     return assigned;
@@ -207,10 +225,14 @@ interface PartContext {
 
 function readPartNames(partList: XNode | undefined): Map<string, string> {
   const names = new Map<string, string>();
-  if (!partList) return names;
+  if (!partList) {
+    return names;
+  }
   for (const sp of childrenNamed(partList, "score-part")) {
     const id = attr(sp, "id");
-    if (!id) continue;
+    if (!id) {
+      continue;
+    }
     names.set(id, childText(sp, "part-name") ?? "");
   }
   return names;
@@ -222,7 +244,9 @@ function countStaves(partNode: XNode): number {
   for (const measure of childrenNamed(partNode, "measure")) {
     for (const attrsNode of childrenNamed(measure, "attributes")) {
       const n = childNumber(attrsNode, "staves");
-      if (n !== undefined && n > staves) staves = n;
+      if (n !== undefined && n > staves) {
+        staves = n;
+      }
     }
   }
   return staves;
@@ -238,8 +262,12 @@ function readTimeSignature(time: XNode): TimeSignature | undefined {
   }
   const n = childNumber(time, "beats");
   const d = childNumber(time, "beat-type");
-  if (n === undefined || d === undefined) return undefined;
-  if (!Number.isInteger(n) || !Number.isInteger(d) || n <= 0 || d <= 0) return undefined;
+  if (n === undefined || d === undefined) {
+    return undefined;
+  }
+  if (!Number.isInteger(n) || !Number.isInteger(d) || n <= 0 || d <= 0) {
+    return undefined;
+  }
   return { numerator: n, denominator: d };
 }
 
@@ -280,7 +308,9 @@ class PartWalker {
 
   private growMeasure(): void {
     const current = this.draft.measureLengths[this.measureIdx] ?? 0;
-    if (this.cursor > current) this.draft.measureLengths[this.measureIdx] = this.cursor;
+    if (this.cursor > current) {
+      this.draft.measureLengths[this.measureIdx] = this.cursor;
+    }
   }
 
   walk(partNode: XNode): void {
@@ -291,12 +321,16 @@ class PartWalker {
       this.cursor = 0;
       this.chordAnchorTick = 0;
       this.currentChord = null;
-      if (this.draft.measureLengths[i] === undefined) this.draft.measureLengths[i] = 0;
+      if (this.draft.measureLengths[i] === undefined) {
+        this.draft.measureLengths[i] = 0;
+      }
       // MusicXML 4.0 の text 属性が表示される番号。number は識別子で、表示とずれることがある
       if (this.ctx.isFirstPart) {
         this.draft.labels[i] = attr(measure, "text") ?? attr(measure, "number");
       }
-      for (const node of childrenOf(measure)) this.handleMeasureChild(node);
+      for (const node of childrenOf(measure)) {
+        this.handleMeasureChild(node);
+      }
       this.growMeasure();
       if (this.timeSignature !== undefined && this.draft.timeSignatures[i] === undefined) {
         this.draft.timeSignatures[i] = this.timeSignature;
@@ -334,13 +368,19 @@ class PartWalker {
 
   private handleAttributes(node: XNode): void {
     const divisions = childNumber(node, "divisions");
-    if (divisions !== undefined && divisions > 0) this.divisions = divisions;
+    if (divisions !== undefined && divisions > 0) {
+      this.divisions = divisions;
+    }
 
-    for (const time of childrenNamed(node, "time")) this.timeSignature = readTimeSignature(time);
+    for (const time of childrenNamed(node, "time")) {
+      this.timeSignature = readTimeSignature(time);
+    }
 
     for (const key of childrenNamed(node, "key")) {
       const fifths = childNumber(key, "fifths");
-      if (fifths === undefined) continue;
+      if (fifths === undefined) {
+        continue;
+      }
       const staffNumber = attr(key, "number");
       const staves =
         staffNumber === undefined
@@ -371,7 +411,9 @@ class PartWalker {
 
   private handleNote(node: XNode): void {
     // グレースノートは拍位置を持たない
-    if (hasChild(node, "grace")) return;
+    if (hasChild(node, "grace")) {
+      return;
+    }
 
     const isChordNote = hasChild(node, "chord");
     const staffNumber = numberOr(node, "staff", 1);
@@ -426,8 +468,12 @@ class PartWalker {
       this.currentChord = chord;
     }
     const note = this.readNote(node, staffNumber);
-    if (note) chord.notes.push(note);
-    if (fermata) chord.fermata = true;
+    if (note) {
+      chord.notes.push(note);
+    }
+    if (fermata) {
+      chord.fermata = true;
+    }
 
     this.collectArticulations(node, chord);
     this.collectSlurs(node, staff, voice, startTick);
@@ -436,7 +482,9 @@ class PartWalker {
 
   private readNote(node: XNode, staffNumber: number): Note | null {
     const pitch = child(node, "pitch");
-    if (!pitch) return null; // <unpitched> は綴りを持たない
+    if (!pitch) {
+      return null;
+    } // <unpitched> は綴りを持たない
     const step = childText(pitch, "step") ?? "C";
     const alter = childNumber(pitch, "alter") ?? 0;
     const octave = childNumber(pitch, "octave") ?? 4;
@@ -457,7 +505,9 @@ class PartWalker {
         }
         for (const item of childrenOf(group)) {
           const name = articulationNameOf(tagOf(item));
-          if (name) chord.articulations.add(name);
+          if (name) {
+            chord.articulations.add(name);
+          }
         }
       }
     }
@@ -479,7 +529,9 @@ class PartWalker {
           });
         } else if (type === "stop") {
           const open = this.openSlurs.get(key);
-          if (!open) continue;
+          if (!open) {
+            continue;
+          }
           this.openSlurs.delete(key);
           open.end = this.here(localTick);
           this.draft.slurs.push(open);
@@ -512,9 +564,13 @@ class PartWalker {
           // 同じ音高の始点が無ければ、同じ譜表・声部の開いているタイを拾う。
           // 異なる音高をタイで結んだ記譜ミスを、タイとして残して見つけられるようにするため。
           const openKey = this.openTies.has(key) ? key : this.findLooseTieKey(staff, voice, pitch);
-          if (openKey === undefined) continue;
+          if (openKey === undefined) {
+            continue;
+          }
           const open = this.openTies.get(openKey);
-          if (!open) continue;
+          if (!open) {
+            continue;
+          }
           this.openTies.delete(openKey);
           open.end = this.here(localTick);
           open.endPitch = pitch;
@@ -529,7 +585,9 @@ class PartWalker {
     let bestKey: string | undefined;
     let bestDistance = Number.POSITIVE_INFINITY;
     for (const [key, span] of this.openTies) {
-      if (span.staff !== staff || span.voice !== voice) continue;
+      if (span.staff !== staff || span.voice !== voice) {
+        continue;
+      }
       const distance =
         pitch === null || span.startPitch === null ? 0 : Math.abs(span.startPitch - pitch);
       if (distance < bestDistance) {
@@ -547,7 +605,7 @@ class PartWalker {
     const sound = child(node, "sound");
     const soundTempo = sound ? Number(attr(sound, "tempo") ?? "") : Number.NaN;
 
-    const words: string[] = [];
+    const words: Array<string> = [];
     let metronome: XNode | undefined;
 
     for (const dt of childrenNamed(node, "direction-type")) {
@@ -604,7 +662,9 @@ class PartWalker {
     staff: number,
     localTick: number,
   ): void {
-    if (text === "") return;
+    if (text === "") {
+      return;
+    }
     this.draft.drafts.push({ type: "annotation", ...this.here(localTick), staff, text, hints });
   }
 
@@ -613,14 +673,16 @@ class PartWalker {
    * `<other-dynamics>` の文字は記号として読めるとは限らないので、修飾語として渡す。
    */
   private emitDynamics(node: XNode, staff: number, localTick: number): void {
-    const symbols: string[] = [];
-    const marks: string[] = [];
-    const others: string[] = [];
+    const symbols: Array<string> = [];
+    const marks: Array<string> = [];
+    const others: Array<string> = [];
     for (const item of childrenOf(node)) {
       const tag = tagOf(item);
       if (tag === "other-dynamics") {
         const text = textOf(item);
-        if (text === "") continue;
+        if (text === "") {
+          continue;
+        }
         others.push(text);
         symbols.push(text);
       } else if (tag !== "#text" && tag !== "") {
@@ -650,7 +712,9 @@ class PartWalker {
       });
     } else if (type === "stop") {
       const open = this.openWedges.get(key);
-      if (!open) return;
+      if (!open) {
+        return;
+      }
       this.openWedges.delete(key);
       open.end = this.here(localTick);
       this.draft.hairpins.push(open);
@@ -659,7 +723,9 @@ class PartWalker {
 
   private handleBarline(node: XNode): void {
     const kind = barlineKindOf(node);
-    if (kind === null) return;
+    if (kind === null) {
+      return;
+    }
     // location の既定は right
     const atMeasureEnd = (attr(node, "location") ?? "right") !== "left";
     for (let s = 0; s < this.ctx.staffCount; s++) {
@@ -675,9 +741,11 @@ class PartWalker {
   }
 }
 
-function resolveRoot(doc: XNode[]): XNode {
+function resolveRoot(doc: Array<XNode>): XNode {
   const partwise = find(doc, "score-partwise");
-  if (partwise) return partwise;
+  if (partwise) {
+    return partwise;
+  }
   if (find(doc, "score-timewise")) {
     throw new Error(
       "score-timewise 形式の MusicXML には対応していません（score-partwise に変換してください）",
@@ -707,14 +775,16 @@ export function readMusicXml(xmlText: string): Score {
   // 譜表の番号は <part-list> の順ではなく <part> の出現順で決まるので、括弧の範囲は
   // 全パートを見終えてから解決する。
   const rangeByPartId = new Map<string, StaffRange>();
-  const parts: { id: string; name: string; staffCount: number }[] = [];
+  const parts: Array<{ id: string; name: string; staffCount: number }> = [];
 
   let staffOffset = 0;
   for (const partNode of childrenNamed(root, "part")) {
     const staffCount = countStaves(partNode);
     const partId = attr(partNode, "id") ?? "";
     const name = partNames.get(partId) ?? "";
-    if (partId) rangeByPartId.set(partId, { start: staffOffset, count: staffCount });
+    if (partId) {
+      rangeByPartId.set(partId, { start: staffOffset, count: staffCount });
+    }
     parts.push({
       id: partId || `staff-${staffOffset}`,
       name: name.length > 0 ? name : `Staff ${staffOffset + 1}`,
@@ -730,13 +800,13 @@ export function readMusicXml(xmlText: string): Score {
 }
 
 function assemble(
-  parts: { id: string; name: string; staffCount: number }[],
-  partGroups: PartGroup[],
+  parts: Array<{ id: string; name: string; staffCount: number }>,
+  partGroups: Array<PartGroup>,
   draft: ScoreDraft,
 ): Score {
   const builder = createScoreBuilder(parts);
 
-  const measureStarts: number[] = [];
+  const measureStarts: Array<number> = [];
   let acc = 0;
   for (let i = 0; i < draft.measureLengths.length; i++) {
     const ticks = draft.measureLengths[i] ?? 0;
@@ -759,11 +829,15 @@ function assemble(
   const staffCount = parts.reduce((n, p) => n + p.staffCount, 0);
   const endBarlines = new Set<string>();
   for (const d of draft.drafts) {
-    if (d.type === "barline" && d.atMeasureEnd) endBarlines.add(`${d.measureIdx}:${d.staff}`);
+    if (d.type === "barline" && d.atMeasureEnd) {
+      endBarlines.add(`${d.measureIdx}:${d.staff}`);
+    }
   }
   for (let measureIdx = 0; measureIdx < draft.measureLengths.length; measureIdx++) {
     for (let staff = 0; staff < staffCount; staff++) {
-      if (endBarlines.has(`${measureIdx}:${staff}`)) continue;
+      if (endBarlines.has(`${measureIdx}:${staff}`)) {
+        continue;
+      }
       draft.drafts.push({
         type: "barline",
         measureIdx,
@@ -834,7 +908,9 @@ function assemble(
   for (const h of draft.hairpins) {
     builder.addHairpin({ staff: h.staff, startTick: tickOf(h.start), endTick: tickOf(h.end) });
   }
-  for (const g of partGroups) builder.addPartGroup(g);
+  for (const g of partGroups) {
+    builder.addPartGroup(g);
+  }
 
   return builder.finish();
 }

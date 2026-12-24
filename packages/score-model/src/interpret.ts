@@ -88,21 +88,39 @@ const DYNAMIC_MARK_RE = /^(?:p{1,6}|f{1,6}|m[pf]|s?f{1,2}z?p{0,2}|r?fz|rf|pf|n)$
 function parseDynamic(norm: string): { mark: string; modifier: string } | null {
   const words = norm.split(" ");
   const at = words.findIndex((w) => DYNAMIC_MARK_RE.test(w));
-  if (at === -1) return null;
+  if (at === -1) {
+    return null;
+  }
   const modifier = words.filter((_, i) => i !== at).join(" ");
   return { mark: words[at]!, modifier };
 }
 
-function repeatMarksOf(norm: string): RepeatMark[] {
-  const marks: RepeatMark[] = [];
-  if (/\bd\.?\s*s\.?/.test(norm) || norm.includes("dal segno")) marks.push("dal-segno");
-  if (/\bd\.?\s*c\.?/.test(norm) || norm.includes("da capo")) marks.push("da-capo");
-  if (norm === "segno" || norm === "$" || norm.includes("𝅇")) marks.push("segno");
-  if (norm === "coda" || norm.includes("𝅌")) marks.push("coda");
-  if (norm === "fine" || norm === "fine.") marks.push("fine");
-  if (norm.includes("al coda")) marks.push("al-coda");
-  if (norm.includes("al fine")) marks.push("al-fine");
-  if (norm.includes("to coda")) marks.push("to-coda");
+function repeatMarksOf(norm: string): Array<RepeatMark> {
+  const marks: Array<RepeatMark> = [];
+  if (/\bd\.?\s*s\.?/.test(norm) || norm.includes("dal segno")) {
+    marks.push("dal-segno");
+  }
+  if (/\bd\.?\s*c\.?/.test(norm) || norm.includes("da capo")) {
+    marks.push("da-capo");
+  }
+  if (norm === "segno" || norm === "$" || norm.includes("𝅇")) {
+    marks.push("segno");
+  }
+  if (norm === "coda" || norm.includes("𝅌")) {
+    marks.push("coda");
+  }
+  if (norm === "fine" || norm === "fine.") {
+    marks.push("fine");
+  }
+  if (norm.includes("al coda")) {
+    marks.push("al-coda");
+  }
+  if (norm.includes("al fine")) {
+    marks.push("al-fine");
+  }
+  if (norm.includes("to coda")) {
+    marks.push("to-coda");
+  }
   return marks;
 }
 
@@ -118,7 +136,7 @@ export interface AnnotationHints {
   bpm?: number | null;
   dynamic?: { mark: string; modifier: string };
   technique?: Technique;
-  repeats?: readonly RepeatMark[];
+  repeats?: ReadonlyArray<RepeatMark>;
 }
 
 function validBpm(bpm: number | null | undefined): number | null {
@@ -135,18 +153,23 @@ function validBpm(bpm: number | null | undefined): number | null {
 export function interpretAnnotation(
   text: string,
   hints: AnnotationHints = {},
-): { kind: AnnotationKind; directives: Directive[] } {
+): { kind: AnnotationKind; directives: Array<Directive> } {
   const norm = normalizeText(text);
   const tempoWord = leadingTempoWord(norm);
   const kind = hints.kind ?? (tempoWord !== null ? "tempo" : "text");
-  const directives: Directive[] = [];
+  const directives: Array<Directive> = [];
 
-  if (kind === "tempo")
+  if (kind === "tempo") {
     directives.push({ type: "tempo", bpm: validBpm(hints.bpm), word: tempoWord });
-  if (kind === "rehearsal") directives.push({ type: "rehearsal", label: text.trim() });
+  }
+  if (kind === "rehearsal") {
+    directives.push({ type: "rehearsal", label: text.trim() });
+  }
   if (kind === "dynamic") {
     const dynamic = hints.dynamic ?? parseDynamic(norm);
-    if (dynamic) directives.push({ type: "dynamic", ...dynamic });
+    if (dynamic) {
+      directives.push({ type: "dynamic", ...dynamic });
+    }
   } else if (kind === "text" && DYNAMIC_MARK_RE.test(norm)) {
     // 種類はテキストのまま残す。強弱記号として数えると、再生に効かない記号を
     // 冒頭の強弱記号などのチェックが「ある」とみなしてしまう。
@@ -154,17 +177,31 @@ export function interpretAnnotation(
   }
 
   const technique = TECHNIQUE_BY_TEXT[norm] ?? hints.technique;
-  if (technique) directives.push({ type: "technique", technique });
+  if (technique) {
+    directives.push({ type: "technique", technique });
+  }
 
   const direction = DYNAMIC_CHANGE_BY_TEXT[norm];
-  if (direction) directives.push({ type: "dynamic-change", direction });
+  if (direction) {
+    directives.push({ type: "dynamic-change", direction });
+  }
 
-  if (GRADUAL_TEMPO_RE.test(norm)) directives.push({ type: "tempo-change", change: "gradual" });
-  if (TEMPO_RESET_RE.test(norm)) directives.push({ type: "tempo-change", change: "reset" });
+  if (GRADUAL_TEMPO_RE.test(norm)) {
+    directives.push({ type: "tempo-change", change: "gradual" });
+  }
+  if (TEMPO_RESET_RE.test(norm)) {
+    directives.push({ type: "tempo-change", change: "reset" });
+  }
 
   const marks = [...(hints.repeats ?? [])];
-  for (const mark of repeatMarksOf(norm)) if (!marks.includes(mark)) marks.push(mark);
-  for (const mark of marks) directives.push({ type: "repeat", mark });
+  for (const mark of repeatMarksOf(norm)) {
+    if (!marks.includes(mark)) {
+      marks.push(mark);
+    }
+  }
+  for (const mark of marks) {
+    directives.push({ type: "repeat", mark });
+  }
 
   return { kind, directives };
 }

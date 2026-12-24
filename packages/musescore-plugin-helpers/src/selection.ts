@@ -13,7 +13,7 @@ export function hasRangeSelection(score: Score): boolean {
   return score.selection?.isRange ?? false;
 }
 
-export function getSelectedElements(score: Score): EngravingItem[] {
+export function getSelectedElements(score: Score): Array<EngravingItem> {
   return score.selection?.elements ?? [];
 }
 
@@ -27,7 +27,9 @@ export function getSelectedElements(score: Score): EngravingItem[] {
  */
 export function getSelectionRange(score: Score): SelectionRange | null {
   const sel = score.selection;
-  if (!sel || !sel.isRange) return null;
+  if (!sel || !sel.isRange) {
+    return null;
+  }
   const startTick = sel.startSegment?.tick ?? 0;
   const endTick = sel.endSegment?.tick ?? Number.MAX_SAFE_INTEGER;
   return {

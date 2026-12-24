@@ -9,7 +9,10 @@ import type {
 } from "@score-linter/score-model";
 import { chordTicks, restTicks, tiesOn } from "@score-linter/score-model";
 
-export function ofKind(annotations: readonly Annotation[], kind: AnnotationKind): Annotation[] {
+export function ofKind(
+  annotations: ReadonlyArray<Annotation>,
+  kind: AnnotationKind,
+): Array<Annotation> {
   return annotations.filter((a) => a.kind === kind);
 }
 
@@ -26,8 +29,12 @@ export function techniqueOf(annotation: Annotation): Technique | undefined {
 
 /** 指摘を置く譜表。パートに付いた注記はパートの最初の譜表、楽譜全体の注記は譜表なし。 */
 export function staffOfScope(score: Score, scope: AnnotationScope): number | undefined {
-  if (scope.type === "staff") return scope.staff;
-  if (scope.type === "part") return score.parts.find((p) => p.id === scope.partId)?.staves[0];
+  if (scope.type === "staff") {
+    return scope.staff;
+  }
+  if (scope.type === "part") {
+    return score.parts.find((p) => p.id === scope.partId)?.staves[0];
+  }
   return undefined;
 }
 
@@ -38,11 +45,13 @@ export function staffOfScope(score: Score, scope: AnnotationScope): number | und
  */
 export function bracketGroupKeyOf(
   score: Score,
-  symbols: readonly string[],
+  symbols: ReadonlyArray<string>,
 ): ((staff: number) => string | null) | null {
   const wanted = new Set(symbols);
   const groups = score.partGroups.filter((g) => wanted.has(g.symbol) && g.staffCount >= 2);
-  if (groups.length === 0) return null;
+  if (groups.length === 0) {
+    return null;
+  }
 
   // 小さい括弧から割り当て、先に入ったもの（＝より内側）を優先する
   const sorted = [...groups].sort(
@@ -52,7 +61,9 @@ export function bracketGroupKeyOf(
   for (const g of sorted) {
     const key = `${g.firstStaff}:${g.staffCount}`;
     for (let i = g.firstStaff; i < g.firstStaff + g.staffCount; i++) {
-      if (!keyByStaff.has(i)) keyByStaff.set(i, key);
+      if (!keyByStaff.has(i)) {
+        keyByStaff.set(i, key);
+      }
     }
   }
   return (staff) => keyByStaff.get(staff) ?? null;
@@ -71,13 +82,13 @@ export interface RestEndpoint {
  */
 export function restOnlyEndpoints(
   score: Score,
-  spans: readonly { staff: number; startTick: number; endTick: number }[],
+  spans: ReadonlyArray<{ staff: number; startTick: number; endTick: number }>,
   kind: "hairpin" | "slur",
-): RestEndpoint[] {
+): Array<RestEndpoint> {
   const onRestOnly = (staff: number, tick: number): boolean =>
     restTicks(score, staff).has(tick) && !chordTicks(score, staff).has(tick);
 
-  const hits: RestEndpoint[] = [];
+  const hits: Array<RestEndpoint> = [];
   for (const span of spans) {
     const detail = { kind, startTick: span.startTick, endTick: span.endTick };
     if (onRestOnly(span.staff, span.startTick)) {
@@ -102,7 +113,7 @@ export interface StaffChords {
 /** 譜表の和音を声部と tick で引けるようにする。譜表ごとに 1 回だけ全声部をなめる。 */
 export function staffChords(score: Score, staff: number): StaffChords {
   const byTick = new Map<string, Chord>();
-  const order = new Map<Chord, { voice: Chord[]; index: number }>();
+  const order = new Map<Chord, { voice: Array<Chord>; index: number }>();
   score.staves[staff]?.voices.forEach((v, voice) => {
     const chords = v.events.filter((e): e is Chord => e.type === "chord");
     chords.forEach((c, index) => {

@@ -60,36 +60,52 @@ export const mergeableTie = defineRule({
       const ties = tiesOn(score, staff);
       // 後ろの音に注記やヘアピンの端があれば、タイで分けている理由があるとみなす
       const markedTicks = new Set(annotationsOn(score, staff).map((a) => a.tick));
-      for (const h of hairpinsOn(score, staff)) markedTicks.add(h.startTick).add(h.endTick);
+      for (const h of hairpinsOn(score, staff)) {
+        markedTicks.add(h.startTick).add(h.endTick);
+      }
       const seen = new Set<string>();
       for (const tie of ties) {
         const key = `${tie.voice}:${tie.startTick}:${tie.endTick}`;
-        if (seen.has(key)) continue;
+        if (seen.has(key)) {
+          continue;
+        }
         seen.add(key);
 
         const measure = measureAt(score, tie.startTick);
         const meter = measure ? meters[measure.serial] : null;
-        if (!measure || !meter || markedTicks.has(tie.endTick)) continue;
+        if (!measure || !meter || markedTicks.has(tie.endTick)) {
+          continue;
+        }
         const events = voiceEventsIn(score, staff, tie.voice, measure.serial);
         const at = (tick: number) =>
           events.find((e): e is Chord => e.type === "chord" && e.tick === tick);
         const first = at(tie.startTick);
         const second = at(tie.endTick);
-        if (!first || !second || second.articulations.length > 0) continue;
+        if (!first || !second || second.articulations.length > 0) {
+          continue;
+        }
 
         const firstTicks = noteValueTicks(first.duration, first.tuplet);
         const secondTicks = noteValueTicks(second.duration, second.tuplet);
-        if (firstTicks === null || secondTicks === null) continue;
-        if (first.tick + firstTicks !== second.tick) continue;
+        if (firstTicks === null || secondTicks === null) {
+          continue;
+        }
+        if (first.tick + firstTicks !== second.tick) {
+          continue;
+        }
         const tiedNotes = ties.filter(
           (t) => t.voice === tie.voice && t.startTick === first.tick && t.endTick === second.tick,
         ).length;
-        if (tiedNotes < first.notes.length || first.notes.length !== second.notes.length) continue;
+        if (tiedNotes < first.notes.length || first.notes.length !== second.notes.length) {
+          continue;
+        }
 
         const mergedTicks = firstTicks + secondTicks;
         const mergedName = DURATION_NAMES[mergedTicks];
         const onset = first.tick - meter.startTick;
-        if (!mergedName || beatCrossing(onset, mergedTicks, meter)) continue;
+        if (!mergedName || beatCrossing(onset, mergedTicks, meter)) {
+          continue;
+        }
         report({
           at: { staff, measure: first.measure, tick: first.tick },
           messageId: "mergeable",

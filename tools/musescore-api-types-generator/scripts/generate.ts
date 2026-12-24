@@ -1,18 +1,17 @@
 import { readFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, resolve } from "node:path";
 
 import { generate } from "../src/index.ts";
 
-const here = dirname(fileURLToPath(import.meta.url));
+const here = import.meta.dirname;
 const pkgRoot = resolve(here, "..");
 const repoRoot = resolve(pkgRoot, "../..");
 
 interface Config {
   repository: string;
   ref: string;
-  headers: string[];
-  enumHeaders?: string[];
+  headers: Array<string>;
+  enumHeaders?: Array<string>;
 }
 
 const configPath = join(pkgRoot, "config.json");

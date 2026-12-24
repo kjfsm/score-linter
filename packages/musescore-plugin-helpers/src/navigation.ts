@@ -17,7 +17,9 @@ import { iterateMeasures } from "./traversal.ts";
  */
 export function findMeasureByIndex(score: Score, index: number): Measure | null {
   for (const m of iterateMeasures(score)) {
-    if (m.no === index) return m;
+    if (m.no === index) {
+      return m;
+    }
   }
   return null;
 }
@@ -29,7 +31,9 @@ export function findMeasureByIndex(score: Score, index: number): Measure | null 
  */
 export function findSegmentByTick(score: Score, tick: number): Segment | null {
   const cursor = score.newCursor();
-  if (!cursor) return null;
+  if (!cursor) {
+    return null;
+  }
   cursor.rewindToTick(tick);
   return cursor.segment;
 }
@@ -40,7 +44,9 @@ export function findSegmentByTick(score: Score, tick: number): Segment | null {
  * argument.
  */
 export function jumpToElement(score: Score, element: ScoreElement | null, staffIdx?: number): void {
-  if (!element) return;
+  if (!element) {
+    return;
+  }
   score.showElementInScore(element as EngravingItem, staffIdx ?? 0);
 }
 
@@ -50,7 +56,9 @@ export function jumpToElement(score: Score, element: ScoreElement | null, staffI
  */
 export function jumpToMeasure(score: Score, measureIndex: number, staffIdx?: number): boolean {
   const m = findMeasureByIndex(score, measureIndex);
-  if (!m) return false;
+  if (!m) {
+    return false;
+  }
   jumpToElement(score, m, staffIdx);
   return true;
 }

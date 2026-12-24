@@ -157,7 +157,7 @@ describe("simultaneous-dynamics", () => {
 });
 
 describe("hairpin-target-dynamic", () => {
-  const chordsAt = (...ticks: number[]) => ticks.map((tick) => ({ tick }));
+  const chordsAt = (...ticks: Array<number>) => ticks.map((tick) => ({ tick }));
 
   it("曲中のヘアピン終端にダイナミクスが無ければ info で報告する", () => {
     // 終端 480 より後に音(960)があるので、曲尾のヘアピンではない
@@ -317,7 +317,7 @@ describe("tie-continuation-dynamic", () => {
 });
 
 describe("overlapping-hairpins", () => {
-  const withHairpins = (...spans: [number, number][]) =>
+  const withHairpins = (...spans: Array<[number, number]>) =>
     cleanScore({
       chords: [
         { staff: 0, tick: 480 },
@@ -351,7 +351,7 @@ describe("overlapping-hairpins", () => {
 describe("dynamic-after-rest", () => {
   const measures = Array.from({ length: 12 }, () => ({}));
   const tickOf = (measure: number) => (measure - 1) * 1920;
-  const reentry = (measure: number, annotations: ReturnType<typeof dynamic>[] = []) =>
+  const reentry = (measure: number, annotations: Array<ReturnType<typeof dynamic>> = []) =>
     cleanScore({
       measures,
       chords: [{ staff: 0, tick: tickOf(measure) }],

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 const ACCEPT = ".musicxml,.xml,.mxl";
 
 export interface DropzoneProps {
-  onFiles: (files: File[]) => void;
+  onFiles: (files: Array<File>) => void;
   busy: boolean;
 }
 
@@ -17,7 +17,9 @@ export function Dropzone({ onFiles, busy }: DropzoneProps) {
 
   function take(list: FileList | null) {
     const files = [...(list ?? [])];
-    if (files.length > 0) onFiles(files);
+    if (files.length > 0) {
+      onFiles(files);
+    }
   }
 
   return (

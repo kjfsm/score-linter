@@ -5,7 +5,10 @@
  * エンジン（ES2017 相当）では保証されない。同じ tick の要素の並びが読み込み順から
  * 崩れると、指摘の並びがホストによって変わる。
  */
-export function stableSortBy<T>(items: readonly T[], compare: (a: T, b: T) => number): T[] {
+export function stableSortBy<T>(
+  items: ReadonlyArray<T>,
+  compare: (a: T, b: T) => number,
+): Array<T> {
   return items
     .map((item, index) => ({ item, index }))
     .sort((a, b) => compare(a.item, b.item) || a.index - b.index)

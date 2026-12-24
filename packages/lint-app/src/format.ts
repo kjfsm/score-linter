@@ -1,10 +1,11 @@
 import type { Severity } from "@score-linter/linter";
 
-import { countBySeverity, measureText, type ReportedIssue } from "./report.ts";
+import { countBySeverity, measureText } from "./report.ts";
+import type { ReportedIssue } from "./report.ts";
 
 export interface FileResult {
   file: string;
-  issues: ReportedIssue[];
+  issues: Array<ReportedIssue>;
 }
 
 function padEnd(text: string, width: number): string {
@@ -34,21 +35,25 @@ export function locationText(issue: ReportedIssue): string {
 
 /** 人が読む一覧。`file` が空のファイルは見出しを出さない（ホストが楽譜を 1 つだけ扱うとき）。 */
 export function formatText(
-  results: readonly FileResult[],
+  results: ReadonlyArray<FileResult>,
   options: { color?: boolean } = {},
 ): string {
   const color = options.color ?? false;
   const paint = (text: string, code: string) => (color ? `${code}${text}${ANSI.reset}` : text);
-  const lines: string[] = [];
-  const all: ReportedIssue[] = [];
+  const lines: Array<string> = [];
+  const all: Array<ReportedIssue> = [];
 
   for (const result of results) {
     all.push(...result.issues);
     const indent = result.file === "" ? "" : "  ";
-    if (result.file !== "") lines.push(paint(result.file, ANSI.bold));
+    if (result.file !== "") {
+      lines.push(paint(result.file, ANSI.bold));
+    }
     if (result.issues.length === 0) {
       lines.push(`${indent}${paint("問題は見つかりませんでした", ANSI.dim)}`);
-      if (result.file !== "") lines.push("");
+      if (result.file !== "") {
+        lines.push("");
+      }
       continue;
     }
     const partWidth = Math.max(0, ...result.issues.map((i) => i.partName.length));
@@ -65,7 +70,9 @@ export function formatText(
         ].join(" "),
       );
     }
-    if (result.file !== "") lines.push("");
+    if (result.file !== "") {
+      lines.push("");
+    }
   }
 
   if (results.length > 1 || results.some((r) => r.file !== "")) {
@@ -80,8 +87,11 @@ export function formatText(
   return lines.join("\n");
 }
 
-export function formatJson(results: readonly FileResult[]): string {
-  const all = results.reduce<ReportedIssue[]>((acc, r) => acc.concat(r.issues), []);
+export function formatJson(results: ReadonlyArray<FileResult>): string {
+  const all: Array<ReportedIssue> = [];
+  for (const r of results) {
+    all.push(...r.issues);
+  }
   return JSON.stringify(
     { summary: { files: results.length, issues: all.length, ...countBySeverity(all) }, results },
     null,
@@ -113,8 +123,8 @@ function escapeData(value: string): string {
  * GitHub Actions のアノテーション。楽譜には行番号が無いので `line=` は付けず、
  * パートと小節をメッセージの頭に置く。
  */
-export function formatGithub(results: readonly FileResult[]): string {
-  const lines: string[] = [];
+export function formatGithub(results: ReadonlyArray<FileResult>): string {
+  const lines: Array<string> = [];
   for (const result of results) {
     for (const issue of result.issues) {
       const where = locationText(issue);
@@ -132,8 +142,8 @@ interface Column {
   value: (issue: ReportedIssue, file: string) => string;
 }
 
-function columnsFor(results: readonly FileResult[]): Column[] {
-  const columns: Column[] = [
+function columnsFor(results: ReadonlyArray<FileResult>): Array<Column> {
+  const columns: Array<Column> = [
     { header: "重大度", value: (i) => i.severity.toUpperCase() },
     { header: "パート", value: (i) => i.partName },
     { header: "小節", value: (i) => i.measureLabel },
@@ -143,16 +153,19 @@ function columnsFor(results: readonly FileResult[]): Column[] {
   return results.length > 1 ? [{ header: "ファイル", value: (_, f) => f }, ...columns] : columns;
 }
 
-export function formatMarkdown(results: readonly FileResult[]): string {
+export function formatMarkdown(results: ReadonlyArray<FileResult>): string {
   const columns = columnsFor(results);
-  const row = (cells: string[]) => `| ${cells.join(" | ")} |`;
+  const row = (cells: Array<string>) => `| ${cells.join(" | ")} |`;
   const lines = [row(columns.map((c) => c.header)), row(columns.map(() => "---"))];
   for (const result of results) {
     for (const issue of result.issues) {
       lines.push(
         row(
           columns.map((c) => {
-            const text = c.value(issue, result.file).replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
+            const text = c
+              .value(issue, result.file)
+              .replace(/\|/g, String.raw`\|`)
+              .replace(/\r?\n/g, " ");
             return text === "" ? "-" : text;
           }),
         ),
@@ -163,7 +176,7 @@ export function formatMarkdown(results: readonly FileResult[]): string {
 }
 
 /** RFC 4180 の CSV。表計算ソフトで開けるよう、すべての値を引用符で囲む。 */
-export function formatCsv(results: readonly FileResult[]): string {
+export function formatCsv(results: ReadonlyArray<FileResult>): string {
   const columns = columnsFor(results);
   const quote = (text: string) => `"${text.replace(/"/g, '""')}"`;
   const lines = [columns.map((c) => quote(c.header)).join(",")];
@@ -178,7 +191,7 @@ export function formatCsv(results: readonly FileResult[]): string {
 export type OutputFormat = "text" | "json" | "github" | "markdown" | "csv";
 
 export function formatResults(
-  results: readonly FileResult[],
+  results: ReadonlyArray<FileResult>,
   format: OutputFormat,
   options: { color?: boolean } = {},
 ): string {

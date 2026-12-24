@@ -43,8 +43,8 @@ export interface VoiceEventSpec extends PlacedSpec {
 }
 
 export interface ChordSpec extends VoiceEventSpec {
-  notes?: Note[];
-  articulations?: string[];
+  notes?: Array<Note>;
+  articulations?: Array<string>;
 }
 
 export interface AnnotationSpec extends PlacedSpec, AnnotationHints {
@@ -66,18 +66,19 @@ export interface KeySignatureSpec extends PlacedSpec {
 
 export interface ScoreSpec {
   /** 省略すると 1 譜表のパートが 1 つ。 */
-  parts?: PartSpec[];
-  measures?: MeasureSpec[];
-  chords?: ChordSpec[];
-  rests?: VoiceEventSpec[];
-  annotations?: AnnotationSpec[];
-  barlines?: BarlineSpec[];
-  keySignatures?: KeySignatureSpec[];
-  slurs?: (Partial<Omit<Slur, "startTick" | "endTick">> & Pick<Slur, "startTick" | "endTick">)[];
-  ties?: (Partial<Omit<Tie, "startTick" | "endTick">> & Pick<Tie, "startTick" | "endTick">)[];
-  hairpins?: (Partial<Omit<Hairpin, "startTick" | "endTick">> &
-    Pick<Hairpin, "startTick" | "endTick">)[];
-  partGroups?: PartGroup[];
+  parts?: Array<PartSpec>;
+  measures?: Array<MeasureSpec>;
+  chords?: Array<ChordSpec>;
+  rests?: Array<VoiceEventSpec>;
+  annotations?: Array<AnnotationSpec>;
+  barlines?: Array<BarlineSpec>;
+  keySignatures?: Array<KeySignatureSpec>;
+  slurs?: Array<Partial<Omit<Slur, "startTick" | "endTick">> & Pick<Slur, "startTick" | "endTick">>;
+  ties?: Array<Partial<Omit<Tie, "startTick" | "endTick">> & Pick<Tie, "startTick" | "endTick">>;
+  hairpins?: Array<
+    Partial<Omit<Hairpin, "startTick" | "endTick">> & Pick<Hairpin, "startTick" | "endTick">
+  >;
+  partGroups?: Array<PartGroup>;
 }
 
 /** 小さな楽譜を宣言から組み立てる。ルールのテストで、要る要素だけを書くために使う。 */
@@ -89,7 +90,7 @@ export function buildScore(spec: ScoreSpec = {}): Score {
   }));
   const builder = createScoreBuilder(parts);
 
-  const measures: Measure[] = [];
+  const measures: Array<Measure> = [];
   let startTick = 0;
   for (const m of spec.measures ?? []) {
     const sig = m.timeSignature === undefined ? ([4, 4] as const) : m.timeSignature;
@@ -107,9 +108,15 @@ export function buildScore(spec: ScoreSpec = {}): Score {
 
   const place = (p: PlacedSpec): { tick: number; measure: number } => {
     const tick = p.tick ?? 0;
-    if (p.measure !== undefined) return { tick, measure: p.measure };
+    if (p.measure !== undefined) {
+      return { tick, measure: p.measure };
+    }
     let serial = 1;
-    for (const m of measures) if (m.startTick <= tick) serial = m.serial;
+    for (const m of measures) {
+      if (m.startTick <= tick) {
+        serial = m.serial;
+      }
+    }
     return { tick, measure: serial };
   };
   const common = (e: VoiceEventSpec) => ({
@@ -126,7 +133,9 @@ export function buildScore(spec: ScoreSpec = {}): Score {
       articulations: c.articulations ?? [],
     });
   }
-  for (const r of spec.rests ?? []) builder.addRest(r.staff ?? 0, r.voice ?? 0, common(r));
+  for (const r of spec.rests ?? []) {
+    builder.addRest(r.staff ?? 0, r.voice ?? 0, common(r));
+  }
   for (const b of spec.barlines ?? []) {
     builder.addBarline(b.staff ?? 0, { ...place(b), kind: b.kind });
   }
@@ -143,12 +152,18 @@ export function buildScore(spec: ScoreSpec = {}): Score {
           : { type: "score" };
     builder.addAnnotation({ ...place(a), scope, text, hints });
   }
-  for (const s of spec.slurs ?? []) builder.addSlur({ staff: 0, voice: 0, ...s });
+  for (const s of spec.slurs ?? []) {
+    builder.addSlur({ staff: 0, voice: 0, ...s });
+  }
   for (const t of spec.ties ?? []) {
     builder.addTie({ staff: 0, voice: 0, startPitch: null, endPitch: null, ...t });
   }
-  for (const h of spec.hairpins ?? []) builder.addHairpin({ staff: 0, ...h });
-  for (const g of spec.partGroups ?? []) builder.addPartGroup(g);
+  for (const h of spec.hairpins ?? []) {
+    builder.addHairpin({ staff: 0, ...h });
+  }
+  for (const g of spec.partGroups ?? []) {
+    builder.addPartGroup(g);
+  }
 
   return builder.finish();
 }

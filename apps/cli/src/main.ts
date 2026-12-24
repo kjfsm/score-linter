@@ -7,10 +7,14 @@ function main(): void {
   const code = run(process.argv.slice(2), {
     readFile: (path) => readFileSync(path),
     stdout: (text) => {
-      if (text !== "") process.stdout.write(`${text}\n`);
+      if (text !== "") {
+        process.stdout.write(`${text}\n`);
+      }
     },
     stderr: (text) => {
-      if (text !== "") process.stderr.write(`${text}\n`);
+      if (text !== "") {
+        process.stderr.write(`${text}\n`);
+      }
     },
   });
   process.exitCode = code;

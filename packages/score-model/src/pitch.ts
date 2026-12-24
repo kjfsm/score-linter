@@ -62,6 +62,8 @@ const FIFTHS_BY_STEP: Record<string, number> = {
  */
 export function toTpc(step: string, alter: number): number {
   const fifths = FIFTHS_BY_STEP[step];
-  if (fifths === undefined) return 14;
+  if (fifths === undefined) {
+    return 14;
+  }
   return 14 + fifths + 7 * Math.round(alter);
 }

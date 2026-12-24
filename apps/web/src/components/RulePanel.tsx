@@ -162,7 +162,7 @@ function RuleItem({
   );
 }
 
-const PRESETS: { value: Preset; label: string }[] = [
+const PRESETS: Array<{ value: Preset; label: string }> = [
   { value: "recommended", label: "推奨のみ" },
   { value: "all", label: "すべて（細かい指摘を含む）" },
 ];
@@ -177,7 +177,7 @@ export function RulePanel({ settings, onChange }: RulePanelProps) {
   const all = [...groups.flatMap((g) => g.rules), ...nursery];
   const view = app.settingsView(settings);
   const isEnabled = (rule: RuleInfo) => view.enabled[rule.id] === true;
-  const countText = (rules: readonly RuleInfo[]) =>
+  const countText = (rules: ReadonlyArray<RuleInfo>) =>
     `${rules.filter(isEnabled).length} / ${rules.length} 有効`;
 
   const setGroup =

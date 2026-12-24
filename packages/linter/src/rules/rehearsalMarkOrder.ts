@@ -9,12 +9,20 @@ import { directiveOf, ofKind } from "./support/common.ts";
  */
 function rehearsalRank(label: string): number | null {
   const t = label.trim();
-  if (t.length === 0) return null;
-  if (/^\d+$/.test(t)) return Number(t);
+  if (t.length === 0) {
+    return null;
+  }
+  if (/^\d+$/.test(t)) {
+    return Number(t);
+  }
   const up = t.toUpperCase();
-  if (!/^[A-Z]+$/.test(up)) return null;
+  if (!/^[A-Z]+$/.test(up)) {
+    return null;
+  }
   let n = 0;
-  for (const c of up) n = n * 26 + (c.charCodeAt(0) - 64);
+  for (const c of up) {
+    n = n * 26 + (c.charCodeAt(0) - 64);
+  }
   return n;
 }
 
@@ -63,9 +71,13 @@ export const rehearsalMarkOrder = defineRule({
     const marks = stableSortBy(ofKind(score.annotations, "rehearsal"), (a, b) => a.tick - b.tick)
       .map((a) => ({ a, label: directiveOf(a, "rehearsal")?.label ?? a.text.trim() }))
       .filter(({ a, label }) => {
-        if (label.length === 0) return false;
+        if (label.length === 0) {
+          return false;
+        }
         const key = `${a.tick}|${label.toLowerCase()}`;
-        if (seenAt.has(key)) return false;
+        if (seenAt.has(key)) {
+          return false;
+        }
         seenAt.add(key);
         return true;
       });

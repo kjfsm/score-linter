@@ -94,8 +94,12 @@ export function leadingTempoWord(text: string): string | null {
     .split(NON_WORD)
     .filter((w) => w !== "");
   for (const word of words.slice(0, MAX_MODIFIERS + 1)) {
-    if (PRIMARY.has(word)) return word;
-    if (!MODIFIERS.has(word)) return null;
+    if (PRIMARY.has(word)) {
+      return word;
+    }
+    if (!MODIFIERS.has(word)) {
+      return null;
+    }
   }
   return null;
 }

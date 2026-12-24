@@ -11,7 +11,8 @@ import type {
   PlayingTechniqueTypeName,
 } from "@score-linter/musescore-api-types";
 
-import { checkHostVersion, type HostVersionCheck, strictEnum } from "./plugin.ts";
+import { checkHostVersion, strictEnum } from "./plugin.ts";
+import type { HostVersionCheck } from "./plugin.ts";
 
 /**
  * 実行中の MuseScore に結び付けたヘルパ。enum の値は版によって振り直されるので、
@@ -35,7 +36,7 @@ const GRACE_BEFORE = ["ACCIACCATURA", "APPOGGIATURA", "GRACE4", "GRACE16", "GRAC
 const GRACE_AFTER = ["GRACE8_AFTER", "GRACE16_AFTER", "GRACE32_AFTER"] as const;
 
 // 添字 - 7 がシャープの数
-const KEYS_BY_FIFTHS: readonly KeyName[] = [
+const KEYS_BY_FIFTHS: ReadonlyArray<KeyName> = [
   "C_B",
   "G_B",
   "D_B",
@@ -57,9 +58,13 @@ function memberName<N extends string>(
   enumObject: { readonly [K in N]: unknown } | undefined,
   value: unknown,
 ): N | null {
-  if (!enumObject) return null;
-  for (const name of Object.keys(enumObject) as N[]) {
-    if (enumObject[name] === value) return name;
+  if (!enumObject) {
+    return null;
+  }
+  for (const name of Object.keys(enumObject) as Array<N>) {
+    if (enumObject[name] === value) {
+      return name;
+    }
   }
   return null;
 }
@@ -76,9 +81,12 @@ export function connect(host: MuseScore, options: ConnectOptions = {}): Connecte
   const strict = (options.strict ?? true) && typeof Proxy !== "undefined";
   const noteType = strict ? strictEnum("NoteType", host.NoteType) : host.NoteType;
 
-  const maskOf = (members: readonly (keyof typeof noteType)[]): number => {
+  const maskOf = (members: ReadonlyArray<keyof typeof noteType>): number => {
     let mask = 0;
-    for (const m of members) mask |= noteType[m] as unknown as number;
+    for (const m of members) {
+      // oxlint-disable-next-line oxc/bad-bitwise-operator -- 列挙型の値は数
+      mask |= noteType[m] as unknown as number;
+    }
     return mask;
   };
   const before = maskOf(GRACE_BEFORE);

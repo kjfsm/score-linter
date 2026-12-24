@@ -23,7 +23,9 @@ const STEP_INDEX = {
 /** MusicXML の step/alter/octave から MIDI 音高（0-127）。不明なら -1。 */
 export function toMidiPitch(step: string, alter: number, octave: number): number {
   const semitone = SEMITONE_BY_STEP[step];
-  if (semitone === undefined) return -1;
+  if (semitone === undefined) {
+    return -1;
+  }
   const pitch = (octave + 1) * 12 + semitone + alter;
   return pitch >= 0 && pitch <= 127 ? pitch : -1;
 }
@@ -53,7 +55,9 @@ export function clefFrom(
   octaveChange: number | undefined,
 ): ClefState {
   const ref = CLEF_REFERENCE[sign];
-  if (!ref) return DEFAULT_CLEF;
+  if (!ref) {
+    return DEFAULT_CLEF;
+  }
   const staffLine = line ?? ref.defaultLine;
   // 五線の第5線（最上線）は基準線から (5 - staffLine) 本ぶん上 = ダイアトニック 2 ステップ/本
   const topLineAbsStep = ref.absStep + (5 - staffLine) * 2 + 7 * (octaveChange ?? 0);
@@ -70,6 +74,8 @@ export function clefFrom(
  */
 export function toStaffLine(clef: ClefState, step: string, octave: number): number {
   const stepIndex = (STEP_INDEX as Record<string, number | undefined>)[step];
-  if (stepIndex === undefined) return 0;
+  if (stepIndex === undefined) {
+    return 0;
+  }
   return clef.topLineAbsStep - (octave * 7 + stepIndex);
 }

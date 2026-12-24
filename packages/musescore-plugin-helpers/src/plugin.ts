@@ -44,7 +44,9 @@ export function definePlugin(opts: DefinePluginOptions): (host: MuseScore) => vo
     if (mode !== "ignore") {
       const check = checkHostVersion(host);
       if (!check.ok) {
-        if (mode === "throw") throw new Error(check.message);
+        if (mode === "throw") {
+          throw new Error(check.message);
+        }
         host.log(check.message);
       }
     }
@@ -59,10 +61,14 @@ interface ParsedVersion {
 
 function parseTag(tag: string): ParsedVersion | null {
   const m = /v?(\d+)\.(\d+)/.exec(tag);
-  if (!m) return null;
+  if (!m) {
+    return null;
+  }
   const major = Number(m[1]);
   const minor = Number(m[2]);
-  if (!Number.isFinite(major) || !Number.isFinite(minor)) return null;
+  if (!Number.isFinite(major) || !Number.isFinite(minor)) {
+    return null;
+  }
   return { major, minor };
 }
 
@@ -93,7 +99,9 @@ export function checkHostVersion(host: MuseScore): HostVersionCheck {
 /** バージョン不一致なら例外を投げる（{@link checkHostVersion} の throw 版）。 */
 export function assertHostVersion(host: MuseScore): void {
   const check = checkHostVersion(host);
-  if (!check.ok) throw new Error(check.message);
+  if (!check.ok) {
+    throw new Error(check.message);
+  }
 }
 
 /**

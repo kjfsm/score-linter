@@ -48,15 +48,17 @@ export const codaSegno = defineRule({
       ...ofKind(score.annotations, "text"),
       ...ofKind(score.annotations, "rehearsal"),
     ];
-    const withMark = (mark: RepeatMark): Annotation[] =>
+    const withMark = (mark: RepeatMark): Array<Annotation> =>
       candidates.filter((a) => a.directives.some((d) => d.type === "repeat" && d.mark === mark));
 
     const missing = (
       ref: Annotation | undefined,
-      targets: Annotation[],
+      targets: Array<Annotation>,
       messageId: "segnoMissing" | "codaMissing" | "alCodaMissing" | "fineMissing",
     ) => {
-      if (!ref || targets.length > 0) return;
+      if (!ref || targets.length > 0) {
+        return;
+      }
       report({
         at: { measure: ref.measure, tick: ref.tick },
         messageId,

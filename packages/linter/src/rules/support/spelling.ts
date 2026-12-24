@@ -7,11 +7,15 @@ export interface Placed {
   voice: number;
 }
 
-export function chordsInOrder(score: Score, staves: readonly number[]): Placed[] {
-  const placed: Placed[] = [];
+export function chordsInOrder(score: Score, staves: ReadonlyArray<number>): Array<Placed> {
+  const placed: Array<Placed> = [];
   for (const staff of staves) {
     score.staves[staff]?.voices.forEach((v, voice) => {
-      for (const e of v.events) if (e.type === "chord") placed.push({ chord: e, staff, voice });
+      for (const e of v.events) {
+        if (e.type === "chord") {
+          placed.push({ chord: e, staff, voice });
+        }
+      }
     });
   }
   return stableSortBy(

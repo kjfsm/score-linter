@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { builtinRules } from "@score-linter/linter";
 import { describe, expect, it } from "vite-plus/test";
 
-import { type RunIO, run } from "../src/run.ts";
+import { run } from "../src/run.ts";
+import type { RunIO } from "../src/run.ts";
 
 const REPO_ROOT = join(__dirname, "..", "..", "..");
 
@@ -27,8 +28,8 @@ interface JsonIssue {
   detail: unknown;
 }
 
-function lint(file: string): JsonIssue[] {
-  const out: string[] = [];
+function lint(file: string): Array<JsonIssue> {
+  const out: Array<string> = [];
   const io: RunIO = {
     readFile: (path) => readFileSync(join(REPO_ROOT, path)),
     stdout: (t) => out.push(t),
@@ -37,11 +38,11 @@ function lint(file: string): JsonIssue[] {
   // 段階を問わずすべてのルールの検出結果を基準にする
   const every = builtinRules.map((r) => `--rule=${r.id}`);
   run(["--format=json", "--fail-on=none", ...every, file], io);
-  const parsed = JSON.parse(out.join("\n")) as { results: { issues: JsonIssue[] }[] };
+  const parsed = JSON.parse(out.join("\n")) as { results: Array<{ issues: Array<JsonIssue> }> };
   return parsed.results.flatMap((r) => r.issues);
 }
 
-function toLines(issues: JsonIssue[]): string {
+function toLines(issues: Array<JsonIssue>): string {
   return `${issues
     .map(({ ruleId, severity, partName, staffIdx, measure, tick, detail }) =>
       JSON.stringify({ ruleId, severity, partName, staffIdx, measure, tick, detail }),

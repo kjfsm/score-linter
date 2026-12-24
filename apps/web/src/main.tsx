@@ -6,7 +6,9 @@ import { App } from "@/App";
 import "@/index.css";
 
 const root = document.getElementById("root");
-if (root === null) throw new Error("#root が見つかりません");
+if (root === null) {
+  throw new Error("#root が見つかりません");
+}
 
 createRoot(root).render(
   <StrictMode>

@@ -1,4 +1,5 @@
-import { defineRule, type Rule, type RuleMeta } from "@score-linter/linter";
+import { defineRule } from "@score-linter/linter";
+import type { Rule, RuleMeta } from "@score-linter/linter";
 import { buildScore } from "@score-linter/score-model";
 import { describe, expect, it } from "vite-plus/test";
 

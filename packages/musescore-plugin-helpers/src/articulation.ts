@@ -5,7 +5,7 @@ import type { Chord } from "@score-linter/musescore-api-types";
  * using MuseScore's `subtypeName()`. Empty names are dropped. Returns `[]` for a chord with
  * no articulations.
  */
-export function getArticulationNames(chord: Chord): string[] {
+export function getArticulationNames(chord: Chord): Array<string> {
   return (chord.articulations ?? [])
     .map((articulation) => articulation.subtypeName())
     .filter((name) => name.length > 0);

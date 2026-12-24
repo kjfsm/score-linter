@@ -6,14 +6,15 @@ import { PrivacyNote } from "@/components/PrivacyNote";
 import { ResultTable } from "@/components/ResultTable";
 import { RulePanel } from "@/components/RulePanel";
 import { SeverityBadge } from "@/components/SeverityBadge";
-import { type ParsedFile, lintParsed, parseFile } from "@/lib/lint";
+import { lintParsed, parseFile } from "@/lib/lint";
+import type { ParsedFile } from "@/lib/lint";
 import { summarize } from "@/lib/rows";
 import { loadSettings, saveSettings } from "@/lib/rules";
 
 const SEVERITIES = ["error", "warning", "info"] as const;
 
 export function App() {
-  const [parsed, setParsed] = useState<ParsedFile[]>([]);
+  const [parsed, setParsed] = useState<Array<ParsedFile>>([]);
   const [settings, setSettings] = useState(() => loadSettings(localStorage));
   const [busy, setBusy] = useState(false);
 
@@ -38,12 +39,14 @@ export function App() {
   // 生きているので、先に終わった側の finally が busy を false に戻してしまう。
   const parsingRef = useRef(false);
 
-  const handleFiles = useCallback(async (files: File[]) => {
-    if (parsingRef.current) return;
+  const handleFiles = useCallback(async (files: Array<File>) => {
+    if (parsingRef.current) {
+      return;
+    }
     parsingRef.current = true;
     setBusy(true);
     try {
-      const next: ParsedFile[] = [];
+      const next: Array<ParsedFile> = [];
       for (const file of files) {
         const bytes = new Uint8Array(await file.arrayBuffer());
         // ファイルごとに 1 フレーム譲る。parseFile は同期 CPU 処理（大きな楽譜で

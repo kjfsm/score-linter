@@ -59,17 +59,27 @@ export const beatCrossingTie = defineRule({
     for (const staff of score.staves) {
       for (const voice of staff.voices) {
         for (const ev of voice.events) {
-          if (ev.type !== "chord") continue;
+          if (ev.type !== "chord") {
+            continue;
+          }
           const meter = meters[ev.measure];
-          if (!meter) continue;
+          if (!meter) {
+            continue;
+          }
 
           const onset = ev.tick - meter.startTick;
-          if (onset < 0) continue;
+          if (onset < 0) {
+            continue;
+          }
 
           const durTicks = noteValueTicks(ev.duration, ev.tuplet);
-          if (durTicks === null) continue;
+          if (durTicks === null) {
+            continue;
+          }
           const crossing = beatCrossing(onset, durTicks, meter);
-          if (!crossing) continue;
+          if (!crossing) {
+            continue;
+          }
           const { crossesPrimary, crossesBarline } = crossing;
           const end = onset + durTicks;
 
@@ -79,7 +89,9 @@ export const beatCrossingTie = defineRule({
           // （次の小節の拍子は別なので）
           const inMeasureEnd = crossesBarline ? meter.ticks : end;
           const segments = splitSegments(onset, inMeasureEnd, meter.beatUnit);
-          if (crossesBarline) segments.push(end - meter.ticks);
+          if (crossesBarline) {
+            segments.push(end - meter.ticks);
+          }
 
           const position = beatPositionLabel(onset, meter);
           const crossed = crossedBoundariesLabel(

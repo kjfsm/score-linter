@@ -4,7 +4,7 @@ import { EXIT_OK, run } from "../src/run.ts";
 
 describe("run --list-rules: ルールが 0 件のとき", () => {
   it("例外を投げず空の一覧を返す", () => {
-    const out: string[] = [];
+    const out: Array<string> = [];
     const code = run(
       ["--list-rules"],
       {

@@ -1,10 +1,9 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { fileURLToPath } from "node:url";
 
 import { zipSync } from "fflate";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const __dirname = import.meta.dirname;
 const ROOT = path.join(__dirname, "..");
 const REPO_ROOT = path.join(ROOT, "../..");
 // MuseScore のプラグインフォルダに展開される名前。変えると、上書きで更新した利用者の環境に

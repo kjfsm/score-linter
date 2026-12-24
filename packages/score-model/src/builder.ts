@@ -1,4 +1,5 @@
-import { type AnnotationHints, interpretAnnotation } from "./interpret.ts";
+import { interpretAnnotation } from "./interpret.ts";
+import type { AnnotationHints } from "./interpret.ts";
 import { normalizePartGroups } from "./partGroups.ts";
 import { stableSortBy } from "./sort.ts";
 import type {
@@ -54,7 +55,7 @@ export interface ScoreBuilder {
  * 並べ替えと括弧の正規化は {@link ScoreBuilder.finish} にまとめて置く。
  * 読み込み口が違っても Score の並びの約束がずれないよう、どの reader もここを通す。
  */
-export function createScoreBuilder(parts: readonly PartInit[]): ScoreBuilder {
+export function createScoreBuilder(parts: ReadonlyArray<PartInit>): ScoreBuilder {
   const score: Score = {
     parts: [],
     staves: [],
@@ -67,7 +68,7 @@ export function createScoreBuilder(parts: readonly PartInit[]): ScoreBuilder {
   };
   for (const init of parts) {
     const first = score.staves.length;
-    const staves: number[] = [];
+    const staves: Array<number> = [];
     for (let i = 0; i < init.staffCount; i++) {
       staves.push(first + i);
       score.staves.push({
@@ -83,12 +84,16 @@ export function createScoreBuilder(parts: readonly PartInit[]): ScoreBuilder {
 
   const staffAt = (index: number): Staff => {
     const staff = score.staves[index];
-    if (!staff) throw new Error(`譜表 ${index} はありません（譜表は ${score.staves.length} 本）`);
+    if (!staff) {
+      throw new Error(`譜表 ${index} はありません（譜表は ${score.staves.length} 本）`);
+    }
     return staff;
   };
   const voiceOf = (staff: number, voice: number) => {
     const voices = staffAt(staff).voices;
-    while (voices.length <= voice) voices.push({ events: [] });
+    while (voices.length <= voice) {
+      voices.push({ events: [] });
+    }
     return voices[voice]!;
   };
 
@@ -119,7 +124,9 @@ export function createScoreBuilder(parts: readonly PartInit[]): ScoreBuilder {
     addPartGroup: (group) => score.partGroups.push(group),
     finish() {
       for (const staff of score.staves) {
-        for (const voice of staff.voices) voice.events = stableSortBy(voice.events, byTick);
+        for (const voice of staff.voices) {
+          voice.events = stableSortBy(voice.events, byTick);
+        }
         staff.barlines = stableSortBy(staff.barlines, byTick);
         staff.keySignatures = stableSortBy(staff.keySignatures, byTick);
       }

@@ -80,7 +80,7 @@ describe("rest-annotation", () => {
       ],
     });
     const issues = runRule(restAnnotation, score);
-    expect(issues.map((i) => i.at.partId).sort()).toEqual(["P1", "P2"]);
+    expect(issues.map((i) => String(i.at.partId)).sort()).toEqual(["P1", "P2"]);
   });
 });
 
@@ -180,7 +180,7 @@ describe("coda-segno", () => {
 });
 
 describe("rehearsal-mark-order", () => {
-  const marks = (...labels: string[]) =>
+  const marks = (...labels: Array<string>) =>
     cleanScore({
       annotations: labels.map((text, i) => ({
         tick: i * 480,

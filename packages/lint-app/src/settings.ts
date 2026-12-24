@@ -27,7 +27,9 @@ export type SettingsView = Settings;
 const parsePreset = (v: unknown): Preset => (v === "all" ? "all" : "recommended");
 
 function parseJson(text: string | null | undefined): unknown {
-  if (!text) return undefined;
+  if (!text) {
+    return undefined;
+  }
   try {
     return JSON.parse(text);
   } catch {
@@ -63,7 +65,7 @@ export interface SettingsOps {
   settingsView(settings: Settings): SettingsView;
 }
 
-export function settingsOps(rules: readonly Rule[]): SettingsOps {
+export function settingsOps(rules: ReadonlyArray<Rule>): SettingsOps {
   const normalizeSettings: SettingsOps["normalizeSettings"] = (raw) => {
     const enabledIn = isRecord(raw.enabled) ? raw.enabled : {};
     const optionsIn = isRecord(raw.options) ? raw.options : {};
@@ -77,14 +79,20 @@ export function settingsOps(rules: readonly Rule[]): SettingsOps {
       }
 
       const given = optionsIn[rule.id];
-      if (!isRecord(given)) continue;
+      if (!isRecord(given)) {
+        continue;
+      }
       const resolved = resolveOptions(rule.options, given);
       const defaults = resolveOptions(rule.options, undefined);
       const changed: Record<string, OptionValue> = {};
       for (const key of Object.keys(resolved)) {
-        if (!sameValue(resolved[key]!, defaults[key])) changed[key] = resolved[key]!;
+        if (!sameValue(resolved[key]!, defaults[key])) {
+          changed[key] = resolved[key]!;
+        }
       }
-      if (Object.keys(changed).length > 0) settings.options[rule.id] = changed;
+      if (Object.keys(changed).length > 0) {
+        settings.options[rule.id] = changed;
+      }
     }
     return settings;
   };

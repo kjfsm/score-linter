@@ -3,11 +3,12 @@ import { createSnapshotWriter } from "@score-linter/lint-app";
 import type { Severity } from "@score-linter/linter";
 import type { MuseScore } from "@score-linter/musescore-api-types";
 
-import { type LintRun, lintCurrentScore } from "./lint.ts";
+import { lintCurrentScore } from "./lint.ts";
+import type { LintRun } from "./lint.ts";
 import { isNewerVersion } from "./version.ts";
 
 export interface RunView {
-  issues: ReportedIssue[];
+  issues: Array<ReportedIssue>;
   counts: Record<Severity, number>;
   /** 失敗したときは null。ジャンプとスナップショットはこれを使う。 */
   run: LintRun | null;
@@ -48,7 +49,9 @@ function formatPerf(totalMs: number, gcMs: number, lintMs: number, detail: strin
     `  gc                ${gcMs} ms`,
     `  lintCurrentScore  ${lintMs} ms`,
   ];
-  if (detail.length > 0) lines.push("", detail);
+  if (detail.length > 0) {
+    lines.push("", detail);
+  }
   return lines.join("\n");
 }
 
@@ -62,7 +65,9 @@ export interface RunRequest {
 }
 
 export function runLint(host: MuseScore, request: RunRequest): RunView {
-  if (!host.curScore) return failed("スコアが開かれていません");
+  if (!host.curScore) {
+    return failed("スコアが開かれていません");
+  }
   try {
     const lintStarted = Date.now();
     const run = lintCurrentScore(host, request.settings, request.measure);
@@ -77,7 +82,7 @@ export function runLint(host: MuseScore, request: RunRequest): RunView {
     };
   } catch (error) {
     // ホストの UI 層なので、読み取りの失敗も指摘として見せて続ける（catch してはいけないのはルールの run の中だけ）
-    return failed(`実行中にエラーが発生しました: ${error}`);
+    return failed(`実行中にエラーが発生しました: ${String(error)}`);
   }
 }
 
@@ -113,7 +118,9 @@ export function createSnapshotSession(): SnapshotSession {
   let state = IDLE;
 
   const cancel = () => {
-    if (!state.building) return;
+    if (!state.building) {
+      return;
+    }
     writer = null;
     state = { ...state, building: false, done: 0, total: 0 };
   };
@@ -121,7 +128,9 @@ export function createSnapshotSession(): SnapshotSession {
   return {
     progress: () => state,
     start(run) {
-      if (state.building || state.text.length > 0 || !run) return false;
+      if (state.building || state.text.length > 0 || !run) {
+        return false;
+      }
       writer = createSnapshotWriter(run.score);
       startedAt = Date.now();
       state = { building: true, done: 0, total: writer.total, text: "", buildMs: 0 };
@@ -136,7 +145,9 @@ export function createSnapshotSession(): SnapshotSession {
       try {
         const finished = writer.step(chunk);
         state = { ...state, done: writer.done };
-        if (!finished) return false;
+        if (!finished) {
+          return false;
+        }
         state = {
           ...state,
           building: false,
@@ -147,7 +158,7 @@ export function createSnapshotSession(): SnapshotSession {
         return true;
       } catch (error) {
         cancel();
-        state = { ...state, text: `スナップショットの生成に失敗しました: ${error}` };
+        state = { ...state, text: `スナップショットの生成に失敗しました: ${String(error)}` };
         return true;
       }
     },
@@ -180,14 +191,16 @@ export function readLatestRelease(
   if (status !== 200) {
     return error(`更新を確認できませんでした (HTTP ${status})。時間をおいて再度お試しください。`);
   }
-  let tag = "";
+  let tag: string;
   try {
     const data = JSON.parse(body) as { tag_name?: unknown } | null;
-    tag = data && data.tag_name ? String(data.tag_name) : "";
+    tag = typeof data?.tag_name === "string" ? data.tag_name : "";
   } catch {
     return error("応答の解析に失敗しました。");
   }
-  if (tag.length === 0) return error("最新バージョン情報を取得できませんでした。");
+  if (tag.length === 0) {
+    return error("最新バージョン情報を取得できませんでした。");
+  }
   return {
     state: isNewerVersion(currentVersion, tag) ? "available" : "upToDate",
     latestVersion: tag,

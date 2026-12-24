@@ -41,8 +41,12 @@ export const crescTextResolution = defineRule({
         .filter((a) => !isDynamicChange(a))
         .map((a) => a.tick);
       for (const a of dynamicsOn(score, staff)) {
-        if (!isDynamicChange(a)) continue;
-        if (targets.some((t) => t > a.tick)) continue;
+        if (!isDynamicChange(a)) {
+          continue;
+        }
+        if (targets.some((t) => t > a.tick)) {
+          continue;
+        }
         report({
           at: { staff, measure: a.measure, tick: a.tick },
           messageId: "missing",

@@ -70,7 +70,9 @@ function isPowerOfTwo(x: number): boolean {
  */
 function isNoteValueNumerator(p: number): boolean {
   let x = p;
-  while (x > 0 && x % 2 === 0) x /= 2;
+  while (x > 0 && x % 2 === 0) {
+    x /= 2;
+  }
   return x === 1 || x === 3 || x === 7;
 }
 
@@ -86,17 +88,25 @@ function isNoteValueNumerator(p: number): boolean {
  * 決まり d は tick 尺度にしか効かないので、拍子の列挙を分子側に限っている。
  */
 function toMeter(info: Measure): Meter | null {
-  if (!info.timeSignature) return null;
+  if (!info.timeSignature) {
+    return null;
+  }
   const n = info.timeSignature.numerator;
   const d = info.timeSignature.denominator;
-  if (!Number.isInteger(TICKS_PER_WHOLE / d)) return null;
+  if (!Number.isInteger(TICKS_PER_WHOLE / d)) {
+    return null;
+  }
 
   // アウフタクト・不完全小節は拍の数え方が変わるので対象外
-  if (info.ticks !== (TICKS_PER_WHOLE * n) / d) return null;
+  if (info.ticks !== (TICKS_PER_WHOLE * n) / d) {
+    return null;
+  }
 
   const isCompound = n % 3 === 0 && n > 3;
   if (isCompound) {
-    if (n !== 6 && n !== 9 && n !== 12) return null;
+    if (n !== 6 && n !== 9 && n !== 12) {
+      return null;
+    }
   } else if (n !== 2 && n !== 3 && n !== 4) {
     return null;
   }
@@ -125,8 +135,12 @@ function toMeter(info: Measure): Meter | null {
 export function beatPositionLabel(onset: number, meter: Meter): string {
   const beat = Math.floor(onset / meter.beatUnit) + 1;
   const rem = onset % meter.beatUnit;
-  if (rem === 0) return `${beat}拍目`;
-  if (!meter.isCompound && rem === meter.beatUnit / 2) return `${beat}拍目裏`;
+  if (rem === 0) {
+    return `${beat}拍目`;
+  }
+  if (!meter.isCompound && rem === meter.beatUnit / 2) {
+    return `${beat}拍目裏`;
+  }
   const name = DURATION_NAMES[rem];
   return name ? `${beat}拍目+${name}` : `${beat}拍目+${rem}tick`;
 }
@@ -138,18 +152,20 @@ export function crossedBoundariesLabel(
   beatUnit: number,
   crossesBarline: boolean,
 ): string {
-  const beats: number[] = [];
+  const beats: Array<number> = [];
   for (let b = (Math.floor(onset / beatUnit) + 1) * beatUnit; b < end; b += beatUnit) {
     beats.push(b / beatUnit + 1);
   }
   const beatLabel = beats.length > 0 ? `${beats.join("・")}拍目の頭` : "";
-  if (!crossesBarline) return beatLabel;
+  if (!crossesBarline) {
+    return beatLabel;
+  }
   return beatLabel ? `${beatLabel}と小節線` : "小節線";
 }
 
 /** onset から音符を拍境界ごとに割ったときの各断片の長さ。 */
-export function splitSegments(onset: number, end: number, beatUnit: number): number[] {
-  const segments: number[] = [];
+export function splitSegments(onset: number, end: number, beatUnit: number): Array<number> {
+  const segments: Array<number> = [];
   let cursor = onset;
   let boundary = (Math.floor(onset / beatUnit) + 1) * beatUnit;
   while (boundary < end) {
@@ -162,34 +178,46 @@ export function splitSegments(onset: number, end: number, beatUnit: number): num
 }
 
 /** 「16分音符+8分音符のタイ」。1 つでも名前の無い長さがあれば null。 */
-export function describeSplit(segments: number[]): string | null {
-  const names: string[] = [];
+export function describeSplit(segments: Array<number>): string | null {
+  const names: Array<string> = [];
   for (const seg of segments) {
     const name = DURATION_NAMES[seg];
-    if (name === undefined) return null;
+    if (name === undefined) {
+      return null;
+    }
     names.push(name);
   }
   return names.join("+");
 }
 
 /** 小節の通し番号を添字にした密な配列。和音ごとに添字 1 回で拍の枠組みを引く。 */
-export function metersBySerial(score: Score): (Meter | null)[] {
-  const meters: (Meter | null)[] = [];
-  for (const m of score.measures) meters[m.serial] = toMeter(m);
+export function metersBySerial(score: Score): Array<Meter | null> {
+  const meters: Array<Meter | null> = [];
+  for (const m of score.measures) {
+    meters[m.serial] = toMeter(m);
+  }
   return meters;
 }
 
 /** 素・付点・複付点の音価の tick 長。連符や tick にならない短さなら null。 */
 export function noteValueTicks(duration: Fraction | null, tuplet: boolean): number | null {
   // 連符はブラケット自体がグルーピングを示す
-  if (tuplet || !duration) return null;
+  if (tuplet || !duration) {
+    return null;
+  }
   const q = duration.denominator;
   const p = duration.numerator;
   // 連符の印を持たないソースへの保険。分母が 2 の冪でなければ連符。
-  if (!isPowerOfTwo(q)) return null;
+  if (!isPowerOfTwo(q)) {
+    return null;
+  }
   // 256 分音符以下は tick が整数にならない
-  if (TICKS_PER_WHOLE % q !== 0) return null;
-  if (!isNoteValueNumerator(p)) return null;
+  if (TICKS_PER_WHOLE % q !== 0) {
+    return null;
+  }
+  if (!isNoteValueNumerator(p)) {
+    return null;
+  }
   return (TICKS_PER_WHOLE * p) / q;
 }
 
@@ -209,10 +237,16 @@ export function beatCrossing(onset: number, durTicks: number, meter: Meter): Bea
   const crossesBarline = end > meter.ticks;
   if (!crossesBarline) {
     // 小節の頭から始まる音符は、中央をまたいでも内部の構造を隠さない
-    if (onset === 0) return null;
+    if (onset === 0) {
+      return null;
+    }
     // 次の境界までは beatUnit - rem
-    if (rem + durTicks <= meter.beatUnit) return null;
-    if (!crossesPrimary && rem === 0) return null;
+    if (rem + durTicks <= meter.beatUnit) {
+      return null;
+    }
+    if (!crossesPrimary && rem === 0) {
+      return null;
+    }
   }
   return { crossesPrimary, crossesBarline };
 }

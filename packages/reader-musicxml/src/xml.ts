@@ -26,26 +26,30 @@ const parser = new XMLParser({
   processEntities: true,
 });
 
-export function parseXml(text: string): XNode[] {
-  return parser.parse(text) as XNode[];
+export function parseXml(text: string): Array<XNode> {
+  return parser.parse(text) as Array<XNode>;
 }
 
 /** ノードのタグ名（`:@` 以外の唯一のキー）。テキストノードなら `#text`。 */
 export function tagOf(node: XNode): string {
   for (const key of Object.keys(node)) {
-    if (key !== ATTRS) return key;
+    if (key !== ATTRS) {
+      return key;
+    }
   }
   return "";
 }
 
-export function childrenOf(node: XNode): XNode[] {
+export function childrenOf(node: XNode): Array<XNode> {
   const value = node[tagOf(node)];
-  return Array.isArray(value) ? (value as XNode[]) : [];
+  return Array.isArray(value) ? (value as Array<XNode>) : [];
 }
 
 export function attrsOf(node: XNode): Record<string, string> {
   const raw = node[ATTRS];
-  if (!raw || typeof raw !== "object") return {};
+  if (!raw || typeof raw !== "object") {
+    return {};
+  }
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
     out[k.startsWith("@_") ? k.slice(2) : k] = String(v);
@@ -57,15 +61,15 @@ export function attr(node: XNode, name: string): string | undefined {
   return attrsOf(node)[name];
 }
 
-export function findAll(nodes: XNode[], tag: string): XNode[] {
+export function findAll(nodes: Array<XNode>, tag: string): Array<XNode> {
   return nodes.filter((n) => tagOf(n) === tag);
 }
 
-export function find(nodes: XNode[], tag: string): XNode | undefined {
+export function find(nodes: Array<XNode>, tag: string): XNode | undefined {
   return nodes.find((n) => tagOf(n) === tag);
 }
 
-export function childrenNamed(node: XNode, tag: string): XNode[] {
+export function childrenNamed(node: XNode, tag: string): Array<XNode> {
   return findAll(childrenOf(node), tag);
 }
 
@@ -75,15 +79,19 @@ export function child(node: XNode, tag: string): XNode | undefined {
 
 /** 子孫のテキストノードを連結して返す（`<words>` の中に書式タグが混ざる場合に備える）。 */
 export function textOf(node: XNode | undefined): string {
-  if (!node) return "";
-  const parts: string[] = [];
+  if (!node) {
+    return "";
+  }
+  const parts: Array<string> = [];
   const walk = (n: XNode): void => {
     const tag = tagOf(n);
     if (tag === TEXT) {
-      parts.push(String(n[TEXT] ?? ""));
+      parts.push(String((n[TEXT] as string | number | undefined) ?? ""));
       return;
     }
-    for (const c of childrenOf(n)) walk(c);
+    for (const c of childrenOf(n)) {
+      walk(c);
+    }
   };
   walk(node);
   return parts.join("").trim();
@@ -97,7 +105,9 @@ export function childText(node: XNode, tag: string): string | undefined {
 
 export function childNumber(node: XNode, tag: string): number | undefined {
   const t = childText(node, tag);
-  if (t === undefined || t === "") return undefined;
+  if (t === undefined || t === "") {
+    return undefined;
+  }
   const n = Number(t);
   return Number.isFinite(n) ? n : undefined;
 }

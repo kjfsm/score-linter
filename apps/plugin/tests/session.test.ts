@@ -7,11 +7,11 @@ import { createSnapshotSession, readLatestRelease, runLint } from "../src/sessio
 
 const NO_SETTINGS: Settings = { preset: "recommended", enabled: {}, options: {} };
 const request = { settings: NO_SETTINGS, measure: false, gcMs: 0, startedAt: Date.now() };
-const withScore = (): MuseScore => ({ ...host, curScore: duetScore() }) as unknown as MuseScore;
+const withScore = (): MuseScore => ({ ...host, curScore: duetScore() });
 
 describe("runLint", () => {
   it("スコアが無ければ内部エラーの指摘 1 件だけを返す", () => {
-    const view = runLint({ ...host, curScore: null } as unknown as MuseScore, request);
+    const view = runLint({ ...host, curScore: null }, request);
     expect(view.run).toBeNull();
     expect(view.counts).toEqual({ error: 1, warning: 0, info: 0 });
     expect(view.issues).toMatchObject([
@@ -49,7 +49,9 @@ describe("createSnapshotSession", () => {
   it("start してから step を繰り返すと、Score の JSON ができる", () => {
     const session = createSnapshotSession();
     expect(session.start(run)).toBe(true);
-    while (!session.step(10)) expect(session.progress().building).toBe(true);
+    while (!session.step(10)) {
+      expect(session.progress().building).toBe(true);
+    }
     const { building, text, done, total } = session.progress();
     expect(building).toBe(false);
     expect(done).toBe(total);
@@ -60,7 +62,9 @@ describe("createSnapshotSession", () => {
     const session = createSnapshotSession();
     expect(session.start(null)).toBe(false);
     session.start(run);
-    while (!session.step(1000));
+    while (!session.step(1000)) {
+      // 終わるまで進める
+    }
     expect(session.start(run)).toBe(false);
     session.reset();
     expect(session.start(run)).toBe(true);

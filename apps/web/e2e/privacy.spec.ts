@@ -19,13 +19,15 @@ test("楽譜を読み込んで lint し、プレビューを描いても、外�
   baseURL,
 }) => {
   const origin = new URL(baseURL!).origin;
-  const outside: string[] = [];
+  const outside: Array<string> = [];
   page.on("request", (request) => {
-    if (new URL(request.url()).origin !== origin) outside.push(request.url());
+    if (new URL(request.url()).origin !== origin) {
+      outside.push(request.url());
+    }
   });
   await page.addInitScript(() => {
-    const violations: string[] = [];
-    (window as unknown as { __violations: string[] }).__violations = violations;
+    const violations: Array<string> = [];
+    (window as unknown as { __violations: Array<string> }).__violations = violations;
     document.addEventListener("securitypolicyviolation", (e) => {
       violations.push(`${e.violatedDirective} ${e.blockedURI}`);
     });
@@ -47,7 +49,7 @@ test("楽譜を読み込んで lint し、プレビューを描いても、外�
   ).toBeVisible();
 
   const violations = await page.evaluate(
-    () => (window as unknown as { __violations: string[] }).__violations,
+    () => (window as unknown as { __violations: Array<string> }).__violations,
   );
   expect(violations).toEqual([]);
   expect(outside).toEqual([]);

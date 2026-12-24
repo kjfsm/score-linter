@@ -55,7 +55,9 @@ export const redundantAccidental = defineRule({
           const alter = tpcToAlter(note.tpc);
           // 記号の無い音（調号やタイで効いている変化）のあとの臨時記号は、MuseScore が自動では
           // 出さないので、人が付けた親切記号である。表示された臨時記号どうしだけを比べる
-          if (!note.accidentalShown) continue;
+          if (!note.accidentalShown) {
+            continue;
+          }
           const current = inEffect.get(note.line);
           // 同じ位置の別の声部には、それぞれに臨時記号を書くのが慣習
           if (current?.alter === alter && current.tick < chord.tick) {

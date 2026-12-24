@@ -45,7 +45,7 @@ type IterationMode = "all" | "range" | "elements" | "empty";
 type Scope = "auto" | "selection" | "all";
 
 function assertNever(x: never): never {
-  throw new Error(`Unhandled scope: ${x}`);
+  throw new Error(`Unhandled scope: ${String(x)}`);
 }
 
 function resolveMode(scope: Scope, sel: Selection | null): IterationMode {
@@ -53,12 +53,20 @@ function resolveMode(scope: Scope, sel: Selection | null): IterationMode {
     case "all":
       return "all";
     case "auto":
-      if (sel?.isRange) return "range";
-      if (sel && sel.elements.length > 0) return "elements";
+      if (sel?.isRange) {
+        return "range";
+      }
+      if (sel && sel.elements.length > 0) {
+        return "elements";
+      }
       return "all";
     case "selection":
-      if (sel?.isRange) return "range";
-      if (sel && sel.elements.length > 0) return "elements";
+      if (sel?.isRange) {
+        return "range";
+      }
+      if (sel && sel.elements.length > 0) {
+        return "elements";
+      }
       return "empty";
     default:
       return assertNever(scope);
@@ -98,7 +106,9 @@ function* iterateChordsAll(score: Score): Generator<Chord> {
   for (const seg of iterateSegments(score)) {
     for (let track = 0; track < ntracks; track++) {
       const el = seg.elementAt(track);
-      if (isChord(el)) yield el;
+      if (isChord(el)) {
+        yield el;
+      }
     }
   }
 }
@@ -112,7 +122,9 @@ function* iterateChordsInRange(sel: Selection): Generator<Chord> {
   while (seg && seg.tick < endTick && seg.tick >= startTick) {
     for (let track = startTrack; track < endTrack; track++) {
       const el = seg.elementAt(track);
-      if (isChord(el)) yield el;
+      if (isChord(el)) {
+        yield el;
+      }
     }
     seg = seg.next;
   }
@@ -127,7 +139,9 @@ export function* iterateChords(score: Score, options?: IterateScopeOptions): Gen
     yield* iterateChordsInRange(sel);
   } else if (mode === "elements" && sel) {
     for (const el of sel.elements) {
-      if (isChord(el)) yield el;
+      if (isChord(el)) {
+        yield el;
+      }
     }
   }
 }
@@ -137,15 +151,21 @@ export function* iterateNotes(score: Score, options?: IterateScopeOptions): Gene
   const mode = resolveMode(options?.scope ?? "auto", sel);
   if (mode === "all") {
     for (const chord of iterateChordsAll(score)) {
-      for (const note of chord.notes) yield note;
+      for (const note of chord.notes) {
+        yield note;
+      }
     }
   } else if (mode === "range" && sel) {
     for (const chord of iterateChordsInRange(sel)) {
-      for (const note of chord.notes) yield note;
+      for (const note of chord.notes) {
+        yield note;
+      }
     }
   } else if (mode === "elements" && sel) {
     for (const el of sel.elements) {
-      if (isNote(el)) yield el;
+      if (isNote(el)) {
+        yield el;
+      }
     }
   }
 }

@@ -70,7 +70,7 @@ const barline = (type: number): Fake => ({ name: "BarLine", barlineType: type })
 
 type Tracks = Partial<Record<number, Fake>>;
 
-function segment(tick: number, tracks: Tracks = {}, annotations: Fake[] = []) {
+function segment(tick: number, tracks: Tracks = {}, annotations: Array<Fake> = []) {
   const seg = {
     tick,
     annotations,
@@ -80,7 +80,7 @@ function segment(tick: number, tracks: Tracks = {}, annotations: Fake[] = []) {
   return seg;
 }
 
-function measure(no: number, segments: ReturnType<typeof segment>[], extra: Fake = {}) {
+function measure(no: number, segments: Array<ReturnType<typeof segment>>, extra: Fake = {}) {
   segments.forEach((seg, i) => {
     seg.nextInMeasure = segments[i + 1] ?? null;
   });
@@ -96,7 +96,7 @@ function measure(no: number, segments: ReturnType<typeof segment>[], extra: Fake
   };
 }
 
-function scoreOf(measures: Fake[], extra: Fake = {}): MsScore {
+function scoreOf(measures: Array<Fake>, extra: Fake = {}): MsScore {
   measures.forEach((m, i) => {
     m["nextMeasure"] = measures[i + 1] ?? null;
   });
@@ -111,10 +111,10 @@ function scoreOf(measures: Fake[], extra: Fake = {}): MsScore {
 
 const read = (score: MsScore): Score => readMuseScore(connect(host), score).score;
 
-const oneSegment = (tracks: Tracks, annotations: Fake[] = [], extra: Fake = {}): MsScore =>
+const oneSegment = (tracks: Tracks, annotations: Array<Fake> = [], extra: Fake = {}): MsScore =>
   scoreOf([measure(0, [segment(0, tracks, annotations)])], extra);
 
-const directivesOf = (annotations: Annotation[]): Directive[] =>
+const directivesOf = (annotations: Array<Annotation>): Array<Directive> =>
   annotations.flatMap((a) => a.directives);
 
 afterEach(() => {
@@ -422,7 +422,7 @@ describe("readMuseScore: パート", () => {
 
 describe("readMuseScore: 括弧", () => {
   const bracket = (systemBracket: number, bracketSpan: unknown) => ({ systemBracket, bracketSpan });
-  const withBrackets = (staves: Fake[]): MsScore =>
+  const withBrackets = (staves: Array<Fake>): MsScore =>
     scoreOf([], {
       nstaves: staves.length,
       staves: staves.map((s, idx) => ({ idx, ...s })),
@@ -477,7 +477,7 @@ describe("readMuseScore: 括弧", () => {
 });
 
 describe("readMuseScore: 注記", () => {
-  const annotate = (annotations: Fake[]): Annotation[] =>
+  const annotate = (annotations: Array<Fake>): Array<Annotation> =>
     read(oneSegment({}, annotations)).annotations;
 
   it("楽譜全体の注記は score スコープ、譜表に紐づく注記は staff スコープ", () => {

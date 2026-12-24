@@ -35,26 +35,36 @@ function staffGroupsSharingRhythm(
   score: Score,
   measure: number,
   groupKeyOf: ((staff: number) => string | null) | null,
-): number[][] {
-  const byGroup = new Map<string, Map<string, number[]>>();
+): Array<Array<number>> {
+  const byGroup = new Map<string, Map<string, Array<number>>>();
   for (const { index: staff } of score.staves) {
     const groupKey = groupKeyOf ? groupKeyOf(staff) : "";
-    if (groupKey === null) continue;
+    if (groupKey === null) {
+      continue;
+    }
     const sig = rhythmSignature(score, staff, VOICE, measure);
-    if (!sig) continue;
+    if (!sig) {
+      continue;
+    }
     let bySig = byGroup.get(groupKey);
     if (!bySig) {
       bySig = new Map();
       byGroup.set(groupKey, bySig);
     }
     const bucket = bySig.get(sig);
-    if (bucket) bucket.push(staff);
-    else bySig.set(sig, [staff]);
+    if (bucket) {
+      bucket.push(staff);
+    } else {
+      bySig.set(sig, [staff]);
+    }
   }
-  const out: number[][] = [];
+  const out: Array<Array<number>> = [];
   for (const bySig of byGroup.values()) {
-    for (const group of bySig.values())
-      if (group.length >= 2) out.push(group.sort((a, b) => a - b));
+    for (const group of bySig.values()) {
+      if (group.length >= 2) {
+        out.push(group.sort((a, b) => a - b));
+      }
+    }
   }
   return out;
 }
@@ -146,16 +156,23 @@ export const slurTieArticulationConsistency = defineRule({
 
     const measures = new Set<number>();
     for (const staff of score.staves) {
-      for (const e of staff.voices[VOICE]?.events ?? [])
-        if (e.type === "chord") measures.add(e.measure);
+      for (const e of staff.voices[VOICE]?.events ?? []) {
+        if (e.type === "chord") {
+          measures.add(e.measure);
+        }
+      }
     }
 
     for (const measure of measures) {
       for (const [reference, ...others] of staffGroupsSharingRhythm(score, measure, groupKeyOf)) {
-        if (reference === undefined) continue;
+        if (reference === undefined) {
+          continue;
+        }
         const expected = profileOf(score, reference, measure);
         for (const staff of others) {
-          if (profileOf(score, staff, measure) === expected) continue;
+          if (profileOf(score, staff, measure) === expected) {
+            continue;
+          }
           report({
             at: { staff, measure, tick: chordsIn(score, staff, VOICE, measure)[0]?.tick ?? 0 },
             messageId: "differs",

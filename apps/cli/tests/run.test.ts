@@ -2,11 +2,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { ReportedIssue } from "@score-linter/lint-app";
-import { defineRule, type Rule, type RuleTier } from "@score-linter/linter";
+import { defineRule } from "@score-linter/linter";
+import type { Rule, RuleTier } from "@score-linter/linter";
 import type { Score } from "@score-linter/score-model";
 import { describe, expect, it } from "vite-plus/test";
 
-import { EXIT_ERROR, EXIT_ISSUES, EXIT_OK, meetsThreshold, type RunIO, run } from "../src/run.ts";
+import { EXIT_ERROR, EXIT_ISSUES, EXIT_OK, meetsThreshold, run } from "../src/run.ts";
+import type { RunIO } from "../src/run.ts";
 
 const DUET = join(
   __dirname,
@@ -28,17 +30,21 @@ interface Captured {
 }
 
 function invoke(
-  argv: string[],
+  argv: Array<string>,
   files: Record<string, Uint8Array> = {},
-  rules?: readonly Rule[],
+  rules?: ReadonlyArray<Rule>,
 ): Captured {
-  const out: string[] = [];
-  const err: string[] = [];
+  const out: Array<string> = [];
+  const err: Array<string> = [];
   const io: RunIO = {
     readFile: (path) => {
       const known = files[path];
-      if (known) return known;
-      if (path === "duet.musicxml") return duetBytes;
+      if (known) {
+        return known;
+      }
+      if (path === "duet.musicxml") {
+        return duetBytes;
+      }
       throw new Error(`ENOENT: ${path}`);
     },
     stdout: (t) => out.push(t),
@@ -61,9 +67,9 @@ function always(id: string, tier: RuleTier): Rule {
 
 const TIERED = [always("rec", "recommended"), always("ped", "pedantic"), always("nur", "nursery")];
 
-function ranRules(argv: string[]): string[] {
+function ranRules(argv: Array<string>): Array<string> {
   const r = invoke(["--json", ...argv, "duet.musicxml"], {}, TIERED);
-  const parsed = JSON.parse(r.out) as { results: { issues: ReportedIssue[] }[] };
+  const parsed = JSON.parse(r.out) as { results: Array<{ issues: Array<ReportedIssue> }> };
   return parsed.results[0]!.issues.map((i) => i.ruleId).sort();
 }
 
@@ -131,7 +137,7 @@ describe("run: 解析結果", () => {
     const r = invoke(["--json", "duet.musicxml"]);
     const parsed = JSON.parse(r.out) as {
       summary: { files: number; issues: number };
-      results: { file: string; issues: ReportedIssue[] }[];
+      results: Array<{ file: string; issues: Array<ReportedIssue> }>;
     };
     expect(parsed.summary.files).toBe(1);
     expect(parsed.results[0]?.file).toBe("duet.musicxml");
@@ -176,7 +182,7 @@ describe("run: 解析結果", () => {
   it("--rule で 1 つのルールだけに絞れる", () => {
     const r = invoke(["--json", "--rule=tie-pitch-mismatch", "duet.musicxml"]);
     const parsed = JSON.parse(r.out) as {
-      results: { issues: ReportedIssue[] }[];
+      results: Array<{ issues: Array<ReportedIssue> }>;
     };
     const ids = new Set(parsed.results[0]?.issues.map((i) => i.ruleId));
     expect([...ids]).toEqual(["tie-pitch-mismatch"]);
@@ -184,11 +190,11 @@ describe("run: 解析結果", () => {
 
   it("--no-rule で個別に無効化できる", () => {
     const all = JSON.parse(invoke(["--json", "duet.musicxml"]).out) as {
-      results: { issues: ReportedIssue[] }[];
+      results: Array<{ issues: Array<ReportedIssue> }>;
     };
     const without = JSON.parse(
       invoke(["--json", "--no-rule=tie-pitch-mismatch", "duet.musicxml"]).out,
-    ) as { results: { issues: ReportedIssue[] }[] };
+    ) as { results: Array<{ issues: Array<ReportedIssue> }> };
     expect(all.results[0]?.issues.some((i) => i.ruleId === "tie-pitch-mismatch")).toBe(true);
     expect(without.results[0]?.issues.some((i) => i.ruleId === "tie-pitch-mismatch")).toBe(false);
   });

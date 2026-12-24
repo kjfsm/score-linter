@@ -40,9 +40,13 @@ export function reduce(numerator: number, denominator: number): Fraction {
  * MuseScore の `element.duration`（全音符を 1 とする既約分数）と同じ表現。
  */
 export function durationFromType(type: string | undefined, dots: number): Fraction | undefined {
-  if (!type) return undefined;
+  if (!type) {
+    return undefined;
+  }
   const base = DENOMINATOR_BY_TYPE[type];
-  if (base === undefined) return undefined;
+  if (base === undefined) {
+    return undefined;
+  }
 
   // 付点 n 個 = 元の音価 × (2^(n+1) - 1) / 2^n
   const factor = 2 ** dots;

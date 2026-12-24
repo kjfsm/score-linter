@@ -14,7 +14,7 @@ import {
   jumpToMeasure,
 } from "../src/navigation.ts";
 
-function makeMeasures(numbers: number[]): Measure {
+function makeMeasures(numbers: Array<number>): Measure {
   // Build a linked list where each measure has the given `no`, in order.
   const nodes = numbers.map((no) => ({ no, nextMeasure: null }) as unknown as Measure);
   for (let i = 0; i < nodes.length - 1; i++) {

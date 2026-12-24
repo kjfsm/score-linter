@@ -10,7 +10,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { app, formatForCopy, lintCurrentScore, selectionFor } from "../src/lint.ts";
 
 const NO_SETTINGS: Settings = { preset: "recommended", enabled: {}, options: {} };
-const withScore = (): MuseScore => ({ ...host, curScore: duetScore() }) as unknown as MuseScore;
+const withScore = (): MuseScore => ({ ...host, curScore: duetScore() });
 
 const duetXml = readFileSync(
   join(

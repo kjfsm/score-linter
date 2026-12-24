@@ -12,7 +12,7 @@ const WHOLE = QUARTER * 4;
 
 const duet = readFileSync(join(__dirname, "fixtures", "duet.musicxml"), "utf8");
 
-function chordsOf(score: Score, staff?: number): Chord[] {
+function chordsOf(score: Score, staff?: number): Array<Chord> {
   return score.staves
     .filter((s) => staff === undefined || s.index === staff)
     .flatMap((s) => s.voices.flatMap((v) => v.events))
@@ -20,13 +20,13 @@ function chordsOf(score: Score, staff?: number): Chord[] {
     .sort((a, b) => a.tick - b.tick);
 }
 
-function restsOf(score: Score): Rest[] {
+function restsOf(score: Score): Array<Rest> {
   return score.staves
     .flatMap((s) => s.voices.flatMap((v) => v.events))
     .filter((e): e is Rest => e.type === "rest");
 }
 
-function annotationsOf(score: Score, kind: Annotation["kind"], staff?: number): Annotation[] {
+function annotationsOf(score: Score, kind: Annotation["kind"], staff?: number): Array<Annotation> {
   return score.annotations
     .filter((a) => a.kind === kind)
     .filter((a) => staff === undefined || (a.scope.type === "staff" && a.scope.staff === staff))
@@ -46,7 +46,7 @@ function scoreXml(partBody: string, partName = "Vn1"): string {
  * `<part-list>` を丸ごと差し替えられる版。`part-group` の入れ子を組むのに使う。
  * `partIds` の順が `<part>` の出現順（＝ 譜表番号の採番順）になる。
  */
-function scoreWithPartList(partListInner: string, partIds: string[], staves = 1): string {
+function scoreWithPartList(partListInner: string, partIds: Array<string>, staves = 1): string {
   const attrs = `<attributes><divisions>1</divisions>${staves > 1 ? `<staves>${staves}</staves>` : ""}</attributes>`;
   const parts = partIds
     .map(

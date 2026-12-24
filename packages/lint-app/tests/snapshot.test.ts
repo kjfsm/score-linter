@@ -20,7 +20,9 @@ const score = buildScore({
 function writeAll(max: number): string {
   const writer = createSnapshotWriter(score);
   let steps = 0;
-  while (!writer.step(max)) steps++;
+  while (!writer.step(max)) {
+    steps++;
+  }
   expect(steps).toBeGreaterThan(0);
   expect(writer.done).toBe(writer.total);
   return writer.text();

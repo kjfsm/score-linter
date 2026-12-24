@@ -28,12 +28,12 @@ const chord = (tick: number, duration: Fraction, extra: Partial<ChordSpec> = {})
 });
 
 const rests = (
-  events: { chords?: ChordSpec[]; rests?: VoiceEventSpec[] },
+  events: { chords?: Array<ChordSpec>; rests?: Array<VoiceEventSpec> },
   sig: [number, number] = [4, 4],
 ) =>
   runRule(
     restGrouping,
-    buildScore({ measures: [{ timeSignature: sig }] satisfies MeasureSpec[], ...events }),
+    buildScore({ measures: [{ timeSignature: sig }] satisfies Array<MeasureSpec>, ...events }),
   );
 
 describe("rest-grouping", () => {
@@ -130,10 +130,12 @@ describe("rest-grouping", () => {
 
 describe("mergeable-tie", () => {
   const tied = (
-    chords: ChordSpec[],
+    chords: Array<ChordSpec>,
     tie: [number, number],
     sig: [number, number] = [4, 4],
-    extra: { annotations?: { staff: number; tick: number; text: string; kind: "dynamic" }[] } = {},
+    extra: {
+      annotations?: Array<{ staff: number; tick: number; text: string; kind: "dynamic" }>;
+    } = {},
   ) =>
     runRule(
       mergeableTie,

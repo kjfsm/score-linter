@@ -6,8 +6,8 @@ export function withCmd<T>(score: Score, actionName: string, fn: () => T): T {
     const result = fn();
     score.endCmd(false);
     return result;
-  } catch (err) {
+  } catch (error) {
     score.endCmd(true);
-    throw err;
+    throw error;
   }
 }
