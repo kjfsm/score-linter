@@ -1,7 +1,8 @@
 name: リリース
 
-# main への push で Version Packages PR を作り直し、その PR のマージで GitHub Release（zip 添付）を作って
-# release ブランチを HEAD へ進める。Workers Builds は release だけを Web 版の本番のブランチにしている。
+# main への push のたびに検証し、通ったときだけ先へ進む。changeset があれば Version Packages PR を作り直し、
+# その PR のマージでは GitHub Release（zip 添付）を作って release ブランチを HEAD へ進める。
+# Workers Builds は release だけを Web 版の本番のブランチにしている。
 on:
   push:
     branches:
@@ -62,19 +63,12 @@ jobs:
           python apps/plugin/qjs/smoke.py apps/plugin/dist/bundle.js apps/plugin/dist-qjs/mock.js
           pyside6-qmllint apps/plugin/ScoreLinter.qml apps/plugin/qml/*.qml
 
-      # Version Packages PR を App のトークンで作り、その PR で CI を起動させる。
-      # GITHUB_TOKEN で作った PR や push では、他のワークフローが起動しない。
-      - id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-
+      # 既定の GITHUB_TOKEN で Version Packages PR を作る。その PR では CI が起動しないので、
+      # マージ後のこの実行が、ここまでの検証を外に出す前のゲートにする。落ちたら Release も release も進まない。
       - name: Changeset アクションの実行
         id: changesets
         uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
-          github-token: ${{ steps.app-token.outputs.token }}
           pr-title: "chore: Version Packages"
           commit-message: "chore: Version Packages"
 

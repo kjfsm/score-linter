@@ -343,6 +343,8 @@ xvfb-run -a /path/to/squashfs-root/AppRun -o out.musicxml score.mscz
 3. **「chore: Version Packages」PR をマージする**
    - `package.json` のバージョンが自動で更新され、検証ゲート（`pnpm verify`）を通したビルドから
      GitHub Release（zip 添付）が作成されます。zip にはビルド来歴の証明（`gh attestation verify <zip> -R kjfsm/score-linter`）が付きます。
+   - この PR では CI が動きません（`GITHUB_TOKEN` で作るため）。検証はマージ後に行い、落ちたら zip も Web 版も出ません。
+     changeset を付けずに直す PR を `main` にマージすると、同じ版がその実行で出ます（付けると次の Version Packages PR まで出ません）。
    - 続けて `release` ブランチがそのコミットへ進み、Workers Builds が Web 版を本番に出します。`main` へのマージだけでは本番は変わりません。
 
 Workers Builds（`musescore-linter-web`）の設定は次のとおりです。
