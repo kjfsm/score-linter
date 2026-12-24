@@ -7,7 +7,7 @@ const decoder = new TextDecoder("utf-8");
 export function decodeXml(bytes: Uint8Array): string {
   const text = decoder.decode(bytes);
   // UTF-8 BOM は fast-xml-parser がルート要素を見失う原因になるので取り除く
-  return text.charCodeAt(0) === 0xfe_ff ? text.slice(1) : text;
+  return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
 }
 
 /** 先頭 4 バイトが ZIP のローカルファイルヘッダ（PK\x03\x04）か。 */

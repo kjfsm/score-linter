@@ -85,6 +85,8 @@ export default defineConfig({
       "quality/no-array-filter-map": "off",
       "quality/no-conditional-empty-object-spread": "off",
       "unicorn/prefer-single-call": "off",
+      // `0x80_00` のように、値で検索しても当たらなくなる。
+      "unicorn/numeric-separators-style": "off",
       "no-promise-executor-return": "off",
       // vitest の expect は第2引数に落ちたときの説明を取る。
       "vitest/valid-expect": ["error", { maxArgs: 2 }],
