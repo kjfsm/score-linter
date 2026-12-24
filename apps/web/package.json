@@ -8,6 +8,7 @@
     "build": "cf build",
     "preview": "vp preview",
     "deploy": "cf deploy --prebuilt",
+    "deploy:preview": "cf previews deploy",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
     "test:e2e": "playwright install chromium && playwright test"
   },
