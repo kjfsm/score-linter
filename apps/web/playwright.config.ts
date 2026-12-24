@@ -9,8 +9,8 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${port}` },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    // vite dev ではなく wrangler dev で dist を配る。_headers の CSP は wrangler の静的配信だけが付ける
-    command: `vp build && wrangler dev --port ${port}`,
+    // 開発サーバーではなくビルド結果を workerd で配る。_headers の CSP ごと、本番と同じ形で見る
+    command: `cf build && vp preview --port ${port} --strictPort`,
     url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

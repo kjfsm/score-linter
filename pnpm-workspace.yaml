@@ -17,7 +17,7 @@ allowBuilds:
   esbuild: true
   lefthook: false
   gl: false
-  workerd: false
+  workerd: true
 # vp は oxlint・oxfmt を cwd から先に探す。リポジトリの中の worktree(.claude/worktrees/)では親のチェックアウトの古い版を拾うので、手前に出す。
 publicHoistPattern:
   - oxlint

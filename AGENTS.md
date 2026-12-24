@@ -20,7 +20,7 @@ MuseScore 4 向け静的解析プラグイン。pnpm monorepo。ビルド・テ�
   `types: []` にして型検査する（QML の JS エンジンに無い API を弾くため）。テストは `tests/tsconfig.json` で
   Node の型付きで見る。バンドルに入る新しいパッケージを作るときは、この 2 つの形をそのまま写す。
 - `apps/web` はブラウザ完結の Web 版で、`main` を持たない assets-only Worker として配信する。
-  **サーバー処理（`wrangler.jsonc` の `main`・サーバー通信）を足さない** — 「ファイルを送信しない」という保証がこの構成に依存している。
+  **サーバー処理（`cloudflare.config.ts` の `entrypoint`・サーバー通信）を足さない** — 「ファイルを送信しない」という保証がこの構成に依存している。
 - `apps/web` の UI は CSP（`style-src 'self'`）の制約を受ける。`style` 属性・インライン `<script>` を書かない。詳細は README「Web 版」節。
 
 ## MuseScore API の型と helpers

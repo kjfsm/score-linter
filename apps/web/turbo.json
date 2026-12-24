@@ -1,5 +1,12 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
   "extends": ["//"],
-  "tags": ["host"]
+  "tags": ["host"],
+  "tasks": {
+    "build": {
+      // cf build は dist/ ではなく .cloudflare/output/ に書く
+      "inputs": ["$TURBO_DEFAULT$", "!.cloudflare/**"],
+      "outputs": [".cloudflare/output/**"]
+    }
+  }
 }
