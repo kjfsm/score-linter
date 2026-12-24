@@ -2,10 +2,11 @@ import { Download } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import type { LintedFile } from "@/lib/lint";
-import { type ExportFormat, exportResults } from "@/lib/rows";
+import { exportResults } from "@/lib/rows";
+import type { ExportFormat } from "@/lib/rows";
 
 /** サーバーには何も送らない（`connect-src 'none'` の下でも動く）。 */
-function download(results: LintedFile[], format: ExportFormat) {
+function download(results: Array<LintedFile>, format: ExportFormat) {
   const { text, mimeType, extension } = exportResults(results, format);
   const url = URL.createObjectURL(new Blob([text], { type: `${mimeType};charset=utf-8` }));
   const a = document.createElement("a");
@@ -16,7 +17,7 @@ function download(results: LintedFile[], format: ExportFormat) {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-export function ExportButtons({ results }: { results: LintedFile[] }) {
+export function ExportButtons({ results }: { results: Array<LintedFile> }) {
   const disabled = results.length === 0;
   return (
     <div className="flex flex-wrap gap-2">

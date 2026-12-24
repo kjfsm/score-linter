@@ -51,18 +51,30 @@ export const slurSamePitch = defineRule({
   run({ score, report }) {
     for (const { index: staff } of score.staves) {
       const slurs = slursOn(score, staff);
-      if (slurs.length === 0) continue;
+      if (slurs.length === 0) {
+        continue;
+      }
       const chords = staffChords(score, staff);
       const ties = tieEnds(score, staff);
       for (const slur of slurs) {
         const first = chords.at(slur.voice, slur.startTick);
         const second = first && chords.next(first);
-        if (!first || !second || second.tick !== slur.endTick) continue;
-        if (first.notes.some((n) => n.pitch === null) || first.notes.length === 0) continue;
-        if (pitchesOf(first) !== pitchesOf(second)) continue;
+        if (!first || !second || second.tick !== slur.endTick) {
+          continue;
+        }
+        if (first.notes.some((n) => n.pitch === null) || first.notes.length === 0) {
+          continue;
+        }
+        if (pitchesOf(first) !== pitchesOf(second)) {
+          continue;
+        }
         // スラーの下のスタッカートやテヌートは同音反復の正しい書き方（ポルタート）
-        if (first.articulations.length > 0 || second.articulations.length > 0) continue;
-        if (ties.allContinuing(slur.voice, first)) continue;
+        if (first.articulations.length > 0 || second.articulations.length > 0) {
+          continue;
+        }
+        if (ties.allContinuing(slur.voice, first)) {
+          continue;
+        }
         report({
           at: { staff, measure: first.measure, tick: first.tick },
           messageId: "samePitch",

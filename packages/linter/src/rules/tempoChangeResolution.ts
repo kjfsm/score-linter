@@ -57,18 +57,26 @@ export const tempoChangeResolution = defineRule({
       changes(a, "reset") || (a.kind === "tempo" && bpmOf(a) !== null);
 
     // latestResolveAfter[i] は i より後ろにある解除のうち最も遅い tick
-    const latestResolveAfter: number[] = [];
+    const latestResolveAfter: Array<number> = [];
     let latest = Number.NEGATIVE_INFINITY;
     for (let i = events.length - 1; i >= 0; i--) {
       latestResolveAfter[i] = latest;
-      if (resolves(events[i]!)) latest = Math.max(latest, events[i]!.tick);
+      if (resolves(events[i]!)) {
+        latest = Math.max(latest, events[i]!.tick);
+      }
     }
 
     for (let i = 0; i < events.length; i++) {
       const ev = events[i]!;
-      if (!changes(ev, "gradual")) continue;
-      if (latestResolveAfter[i]! > ev.tick) continue;
-      if (lastMusicMeasure > 0 && ev.measure >= lastMusicMeasure) continue;
+      if (!changes(ev, "gradual")) {
+        continue;
+      }
+      if (latestResolveAfter[i]! > ev.tick) {
+        continue;
+      }
+      if (lastMusicMeasure > 0 && ev.measure >= lastMusicMeasure) {
+        continue;
+      }
 
       const label = ev.text.trim();
       const staff = staffOfScope(score, ev.scope);

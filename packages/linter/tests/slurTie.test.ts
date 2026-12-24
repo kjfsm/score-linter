@@ -139,7 +139,7 @@ describe("slur-tie-endpoint", () => {
 });
 
 describe("slur-same-pitch", () => {
-  const twoNotes = (second: { pitch: number; articulations?: string[] }) =>
+  const twoNotes = (second: { pitch: number; articulations?: Array<string> }) =>
     buildScore({
       chords: [
         { tick: 0, notes: [note(60)] },

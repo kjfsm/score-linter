@@ -64,21 +64,27 @@ export const enharmonicSpelling = defineRule({
       >();
       for (const { chord, staff } of placed) {
         for (const note of chord.notes) {
-          if (note.pitch === null) continue;
+          if (note.pitch === null) {
+            continue;
+          }
           const key = `${chord.tick}:${note.pitch}`;
           const entry = atTick.get(key);
-          if (entry) entry.tpcs.add(note.tpc);
-          else
+          if (entry) {
+            entry.tpcs.add(note.tpc);
+          } else {
             atTick.set(key, {
               staff,
               tick: chord.tick,
               measure: chord.measure,
               tpcs: new Set([note.tpc]),
             });
+          }
         }
       }
       for (const { staff, tick, measure, tpcs } of atTick.values()) {
-        if (tpcs.size < 2) continue;
+        if (tpcs.size < 2) {
+          continue;
+        }
         const spellings = [...tpcs].sort((a, b) => b - a).map(tpcToName);
         report({
           at: { staff, measure, tick },
@@ -94,10 +100,14 @@ export const enharmonicSpelling = defineRule({
         const prev = lastInVoice.get(key);
         lastInVoice.set(key, chord);
         // 小節をまたいだ綴りの変更は、転調の書き方として許す
-        if (!prev || prev.measure !== chord.measure) continue;
+        if (!prev || prev.measure !== chord.measure) {
+          continue;
+        }
         for (const note of chord.notes) {
           const before = prev.notes.find((n) => n.pitch !== null && n.pitch === note.pitch);
-          if (!before || before.tpc === note.tpc) continue;
+          if (!before || before.tpc === note.tpc) {
+            continue;
+          }
           const spellings = [tpcToName(before.tpc), tpcToName(note.tpc)];
           report({
             at: { staff, measure: chord.measure, tick: chord.tick },

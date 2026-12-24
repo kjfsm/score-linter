@@ -77,9 +77,13 @@ export const courtesyAccidental = defineRule({
     // 前の小節で臨時記号が付いた音が、小節線で打ち消されたあと記号なしで再び現れるなら、
     // 出版譜の慣習では念のための臨時記号を補う。
     for (const staff of score.staves) {
-      const placed: { chord: Chord; voice: number }[] = [];
+      const placed: Array<{ chord: Chord; voice: number }> = [];
       staff.voices.forEach((v, voice) => {
-        for (const e of v.events) if (e.type === "chord") placed.push({ chord: e, voice });
+        for (const e of v.events) {
+          if (e.type === "chord") {
+            placed.push({ chord: e, voice });
+          }
+        }
       });
       const chords = stableSortBy(
         placed,
@@ -97,9 +101,13 @@ export const courtesyAccidental = defineRule({
             continue;
           }
           const prev = lastExplicit.get(note.line);
-          if (!prev || prev.measure !== chord.measure - 1 || prev.alter === alter) continue;
+          if (!prev || prev.measure !== chord.measure - 1 || prev.alter === alter) {
+            continue;
+          }
           const key = `${note.line}:${chord.measure}`;
-          if (suggested.has(key)) continue;
+          if (suggested.has(key)) {
+            continue;
+          }
           suggested.add(key);
           report({
             at: { staff: staff.index, measure: chord.measure, tick: chord.tick },

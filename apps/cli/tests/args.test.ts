@@ -154,7 +154,7 @@ describe("--rule-option の解析", () => {
 });
 
 describe("resolveRuleOptions", () => {
-  const opts = (...argv: string[]) => parseArgs(argv);
+  const opts = (...argv: Array<string>) => parseArgs(argv);
 
   it("指定が無ければ空", () => {
     expect(resolveRuleOptions(opts(), RULE_LIST)).toEqual({});

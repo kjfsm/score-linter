@@ -6,14 +6,14 @@ import { builtinRules } from "../src/rules/index.ts";
 import type { Issue, Rule } from "../src/types.ts";
 
 /** ルールを 1 つだけ有効にしたリンターで lint する。オプションは生の値で渡す。 */
-export function runRule(rule: Rule, score: Score, options?: unknown): Issue[] {
+export function runRule(rule: Rule, score: Score, options?: unknown): Array<Issue> {
   return createLinter([rule]).lint(score, {
     enabled: { [rule.id]: true },
     options: { [rule.id]: options },
   }).issues;
 }
 
-export function runAll(score: Score, enabled: Record<string, boolean> = {}): Issue[] {
+export function runAll(score: Score, enabled: Record<string, boolean> = {}): Array<Issue> {
   const all = Object.fromEntries(builtinRules.map((r) => [r.id, true]));
   return createLinter(builtinRules).lint(score, { enabled: { ...all, ...enabled } }).issues;
 }
@@ -24,11 +24,11 @@ export function runAll(score: Score, enabled: Record<string, boolean> = {}): Iss
  */
 export function cleanScore(
   extra: Omit<ScoreSpec, "parts"> = {},
-  partNames: string[] = ["Vn1", "Vn2"],
+  partNames: Array<string> = ["Vn1", "Vn2"],
 ): Score {
   const parts = partNames.map((name, i) => ({ id: `P${i + 1}`, name }));
-  const chords: ChordSpec[] = parts.map((_, staff) => ({ staff, tick: 0 }));
-  const annotations: AnnotationSpec[] = [
+  const chords: Array<ChordSpec> = parts.map((_, staff) => ({ staff, tick: 0 }));
+  const annotations: Array<AnnotationSpec> = [
     { staff: 0, tick: 0, text: "Allegro", kind: "tempo", bpm: 120 },
     ...parts.map((_, staff) => ({ staff, tick: 0, text: "f", kind: "dynamic" as const })),
   ];

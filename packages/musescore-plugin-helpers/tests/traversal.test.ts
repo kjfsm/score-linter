@@ -22,21 +22,25 @@ import {
 interface SegSpec {
   tick: number;
   segmentType: number;
-  annotations?: EngravingItem[];
-  elements: (EngravingItem | null)[];
+  annotations?: Array<EngravingItem>;
+  elements: Array<EngravingItem | null>;
 }
 
 interface MeasureSpec {
   no: number;
-  segments: SegSpec[];
+  segments: Array<SegSpec>;
 }
 
-function buildScore(measures: MeasureSpec[], ntracks: number, selection: Selection | null = null) {
-  const allSegments: Segment[] = [];
-  const allMeasures: Measure[] = [];
+function buildScore(
+  measures: Array<MeasureSpec>,
+  ntracks: number,
+  selection: Selection | null = null,
+) {
+  const allSegments: Array<Segment> = [];
+  const allMeasures: Array<Measure> = [];
 
   for (const mSpec of measures) {
-    const segs: Segment[] = mSpec.segments.map((s) => {
+    const segs: Array<Segment> = mSpec.segments.map((s) => {
       return {
         tick: s.tick,
         segmentType: s.segmentType,
@@ -78,7 +82,7 @@ function buildScore(measures: MeasureSpec[], ntracks: number, selection: Selecti
   return { score, allSegments, allMeasures };
 }
 
-function chord(notes: Note[]): Chord {
+function chord(notes: Array<Note>): Chord {
   return { name: "Chord", notes } as unknown as Chord;
 }
 function note(label: string): Note {

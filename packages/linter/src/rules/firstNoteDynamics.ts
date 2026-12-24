@@ -31,8 +31,12 @@ export const firstNoteDynamics = defineRule({
   run({ score, report }) {
     for (const { index: staff } of score.staves) {
       const chord = firstChord(score, staff);
-      if (!chord) continue;
-      if (dynamicsAffecting(score, staff).some((a) => a.tick === chord.tick)) continue;
+      if (!chord) {
+        continue;
+      }
+      if (dynamicsAffecting(score, staff).some((a) => a.tick === chord.tick)) {
+        continue;
+      }
       report({
         at: { staff, measure: chord.measure, tick: chord.tick },
         messageId: "missing",

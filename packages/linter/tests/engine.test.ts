@@ -278,7 +278,7 @@ describe("オプションの受け渡し", () => {
 });
 
 describe("実行時間の計測", () => {
-  function fakeClock(...values: number[]) {
+  function fakeClock(...values: Array<number>) {
     let i = 0;
     return () => values[i++]!;
   }

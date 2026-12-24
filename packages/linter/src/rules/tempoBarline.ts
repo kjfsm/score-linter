@@ -45,18 +45,24 @@ export const tempoBarline = defineRule({
   },
   run({ score, report }) {
     const staff = score.staves[TOP_STAFF];
-    if (!staff) return;
+    if (!staff) {
+      return;
+    }
 
     const barlines = staff.barlines;
     const kindByMeasure = new Map<number, string>();
-    for (const bar of barlines) kindByMeasure.set(bar.measure, bar.kind);
+    for (const bar of barlines) {
+      kindByMeasure.set(bar.measure, bar.kind);
+    }
 
     const seen = new Set<number>();
     const tempos = stableSortBy(
       ofKind(annotationsAffecting(score, TOP_STAFF), "tempo"),
       (a, b) => a.tick - b.tick || a.measure - b.measure,
     ).filter((a) => {
-      if (seen.has(a.tick)) return false;
+      if (seen.has(a.tick)) {
+        return false;
+      }
       seen.add(a.tick);
       return true;
     });
@@ -70,13 +76,19 @@ export const tempoBarline = defineRule({
         previousBpm = bpm;
         continue;
       }
-      if (previousBpm !== null && bpm !== null && bpm === previousBpm) continue;
+      if (previousBpm !== null && bpm !== null && bpm === previousBpm) {
+        continue;
+      }
       previousBpm = bpm;
 
-      while (cursor + 1 < barlines.length && barlines[cursor + 1]!.tick < tempo.tick) cursor++;
+      while (cursor + 1 < barlines.length && barlines[cursor + 1]!.tick < tempo.tick) {
+        cursor++;
+      }
       const barBefore = cursor >= 0 ? barlines[cursor]! : null;
       const previousMeasure = tempo.measure - 1;
-      if (kindByMeasure.get(previousMeasure) === "double" || barBefore?.kind === "double") continue;
+      if (kindByMeasure.get(previousMeasure) === "double" || barBefore?.kind === "double") {
+        continue;
+      }
 
       report({
         at: { staff: TOP_STAFF, measure: previousMeasure, tick: tempo.tick },

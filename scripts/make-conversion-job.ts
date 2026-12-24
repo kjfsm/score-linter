@@ -11,16 +11,18 @@ import * as path from "node:path";
  * 対象が 1 つも無ければ空配列を書き、終了コード 0 で終わる（CI 側でスキップ判定する）。
  */
 
-const SCORE_EXTENSIONS = [".mscz", ".mscx"];
+const SCORE_EXTENSIONS = new Set([".mscz", ".mscx"]);
 
-export function findScores(dir: string): string[] {
-  if (!fs.existsSync(dir)) return [];
-  const found: string[] = [];
+export function findScores(dir: string): Array<string> {
+  if (!fs.existsSync(dir)) {
+    return [];
+  }
+  const found: Array<string> = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       found.push(...findScores(full));
-    } else if (SCORE_EXTENSIONS.includes(path.extname(entry.name).toLowerCase())) {
+    } else if (SCORE_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) {
       found.push(full);
     }
   }
@@ -33,7 +35,7 @@ export function outputNameFor(inputDir: string, file: string): string {
   return `${withoutExt.split(path.sep).join("__")}.musicxml`;
 }
 
-export function buildJob(inputDir: string, outputDir: string): { in: string; out: string }[] {
+export function buildJob(inputDir: string, outputDir: string): Array<{ in: string; out: string }> {
   return findScores(inputDir).map((file) => ({
     in: file,
     out: path.join(outputDir, outputNameFor(inputDir, file)),
@@ -59,4 +61,6 @@ function main(): void {
   console.log(String(job.length));
 }
 
-if (process.argv[1]?.endsWith("make-conversion-job.ts")) main();
+if (process.argv[1]?.endsWith("make-conversion-job.ts")) {
+  main();
+}

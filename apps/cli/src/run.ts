@@ -1,9 +1,5 @@
-import {
-  createLintApp,
-  type FileResult,
-  formatResults,
-  type LintApp,
-} from "@score-linter/lint-app";
+import { createLintApp, formatResults } from "@score-linter/lint-app";
+import type { FileResult, LintApp } from "@score-linter/lint-app";
 import type { Rule, Severity } from "@score-linter/linter";
 import { builtinRules, compareSeverity } from "@score-linter/linter";
 import { readMusicXmlBytes } from "@score-linter/reader-musicxml";
@@ -11,14 +7,13 @@ import type { Score } from "@score-linter/score-model";
 
 import {
   assertKnownRules,
-  type CliOptions,
-  type FailOn,
   HELP_TEXT,
   parseArgs,
   resolveEnabledRules,
   resolveRuleOptions,
   UsageError,
 } from "./args.ts";
+import type { CliOptions, FailOn } from "./args.ts";
 
 export const EXIT_OK = 0;
 export const EXIT_ISSUES = 1;
@@ -34,7 +29,9 @@ declare const __CLI_VERSION__: string | undefined;
 const VERSION = typeof __CLI_VERSION__ === "string" ? __CLI_VERSION__ : "dev";
 
 export function meetsThreshold(severity: Severity, failOn: FailOn): boolean {
-  if (failOn === "none") return false;
+  if (failOn === "none") {
+    return false;
+  }
   return compareSeverity(severity, failOn) <= 0;
 }
 
@@ -67,14 +64,18 @@ function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function render(results: FileResult[], options: CliOptions): string {
+function render(results: Array<FileResult>, options: CliOptions): string {
   return formatResults(results, options.format === "pretty" ? "text" : options.format, {
     color: options.color,
   });
 }
 
 /** `rules` はテストで差し替えるための引数。 */
-export function run(argv: string[], io: RunIO, rules: readonly Rule[] = builtinRules): number {
+export function run(
+  argv: Array<string>,
+  io: RunIO,
+  rules: ReadonlyArray<Rule> = builtinRules,
+): number {
   let options: CliOptions;
   try {
     options = parseArgs(argv);
@@ -95,7 +96,9 @@ export function run(argv: string[], io: RunIO, rules: readonly Rule[] = builtinR
     return EXIT_OK;
   }
   const app = createLintApp(rules);
-  if (options.listRules) return listRules(io, app);
+  if (options.listRules) {
+    return listRules(io, app);
+  }
 
   if (options.files.length === 0) {
     io.stderr(`解析するファイルを指定してください\n\n${HELP_TEXT}`);
@@ -120,8 +123,8 @@ export function run(argv: string[], io: RunIO, rules: readonly Rule[] = builtinR
     options: ruleOptions,
   });
 
-  const results: FileResult[] = [];
-  const scores: { file: string; score: Score }[] = [];
+  const results: Array<FileResult> = [];
+  const scores: Array<{ file: string; score: Score }> = [];
   let failed = false;
 
   for (const file of options.files) {
@@ -145,7 +148,9 @@ export function run(argv: string[], io: RunIO, rules: readonly Rule[] = builtinR
 
   io.stdout(render(results, options));
 
-  if (failed) return EXIT_ERROR;
+  if (failed) {
+    return EXIT_ERROR;
+  }
   const hasBlocking = results.some((r) =>
     r.issues.some((i) => meetsThreshold(i.severity, options.failOn)),
   );

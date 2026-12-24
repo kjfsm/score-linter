@@ -52,7 +52,9 @@ export const tieContinuationDynamic = defineRule({
   },
   run({ score, report }) {
     for (const { index: staff } of score.staves) {
-      if (tiesOn(score, staff).length === 0) continue;
+      if (tiesOn(score, staff).length === 0) {
+        continue;
+      }
       const chords = staffChords(score, staff);
       const ties = tieEnds(score, staff);
       const voiceCount = score.staves[staff]?.voices.length ?? 0;
@@ -60,15 +62,21 @@ export const tieContinuationDynamic = defineRule({
         let found = false;
         for (let voice = 0; voice < voiceCount; voice++) {
           const chord = chords.at(voice, tick);
-          if (!chord) continue;
-          if (!ties.allContinued(voice, chord)) return false;
+          if (!chord) {
+            continue;
+          }
+          if (!ties.allContinued(voice, chord)) {
+            return false;
+          }
           found = true;
         }
         return found;
       };
       for (const a of dynamicsOn(score, staff)) {
         // 持続音の上で cresc. や dim. を始めるのは正しい書き方
-        if (isDynamicChange(a) || !onlyContinued(a.tick)) continue;
+        if (isDynamicChange(a) || !onlyContinued(a.tick)) {
+          continue;
+        }
         report({
           at: { staff, measure: a.measure, tick: a.tick },
           messageId: "onContinuation",

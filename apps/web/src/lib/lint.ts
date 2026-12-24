@@ -1,4 +1,5 @@
-import { createLintApp, type ReportedIssue, type Settings } from "@score-linter/lint-app";
+import { createLintApp } from "@score-linter/lint-app";
+import type { ReportedIssue, Settings } from "@score-linter/lint-app";
 import type { Severity } from "@score-linter/linter";
 import { builtinRules } from "@score-linter/linter";
 import { readMusicXmlBytes } from "@score-linter/reader-musicxml";
@@ -36,15 +37,17 @@ export function parseFile(name: string, bytes: Uint8Array): ParsedFile {
 export interface LintedFile {
   index: number;
   file: string;
-  issues: ReportedIssue[];
+  issues: Array<ReportedIssue>;
   counts: Record<Severity, number>;
 }
 
 /** 読めなかったファイルは飛ばすが、`index` は parsed の位置のまま保つ。 */
-export function lintParsed(parsed: ParsedFile[], settings: Settings): LintedFile[] {
+export function lintParsed(parsed: Array<ParsedFile>, settings: Settings): Array<LintedFile> {
   return parsed
     .map((p, index) => {
-      if (p.score === undefined) return undefined;
+      if (p.score === undefined) {
+        return undefined;
+      }
       const { issues, counts } = app.lint(p.score, settings);
       return { index, file: p.name, issues, counts };
     })

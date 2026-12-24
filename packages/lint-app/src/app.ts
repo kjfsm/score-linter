@@ -2,9 +2,12 @@ import type { Issue, Rule, RuleTiming, Severity } from "@score-linter/linter";
 import { createLinter } from "@score-linter/linter";
 import type { Score } from "@score-linter/score-model";
 
-import { describeRule, type RuleCatalog, ruleCatalog, type RuleInfo } from "./catalog.ts";
-import { countBySeverity, presentIssues, type ReportedIssue } from "./report.ts";
-import { type Settings, type SettingsOps, settingsOps } from "./settings.ts";
+import { describeRule, ruleCatalog } from "./catalog.ts";
+import type { RuleCatalog, RuleInfo } from "./catalog.ts";
+import { countBySeverity, presentIssues } from "./report.ts";
+import type { ReportedIssue } from "./report.ts";
+import { settingsOps } from "./settings.ts";
+import type { Settings, SettingsOps } from "./settings.ts";
 
 /** ホストだけが知っている警告（版の食い違い・読めなかった小節など）。 */
 export interface HostDiagnostic {
@@ -15,16 +18,16 @@ export interface HostDiagnostic {
 }
 
 export interface LintRequest {
-  diagnostics?: readonly HostDiagnostic[];
+  diagnostics?: ReadonlyArray<HostDiagnostic>;
   /** ミリ秒を返す時計。渡したときだけ {@link LintOutcome.timings} が埋まる。 */
   now?: () => number;
 }
 
 export interface LintOutcome {
   /** ホストの警告も含めて、表示する順に並べたもの。 */
-  issues: ReportedIssue[];
+  issues: Array<ReportedIssue>;
   counts: Record<Severity, number>;
-  timings: RuleTiming[];
+  timings: Array<RuleTiming>;
 }
 
 /**
@@ -32,9 +35,9 @@ export interface LintOutcome {
  * メソッドは this を使わないので、取り出して QML のバンドルからそのまま公開してよい。
  */
 export interface LintApp extends SettingsOps {
-  readonly rules: readonly Rule[];
+  readonly rules: ReadonlyArray<Rule>;
   /** ルールの並びのまま。 */
-  readonly ruleInfos: RuleInfo[];
+  readonly ruleInfos: Array<RuleInfo>;
   readonly catalog: RuleCatalog;
   lint(score: Score, settings: Settings, request?: LintRequest): LintOutcome;
 }
@@ -50,7 +53,7 @@ function diagnosticIssue({ id, message, measure }: HostDiagnostic): Issue {
   };
 }
 
-export function createLintApp(rules: readonly Rule[]): LintApp {
+export function createLintApp(rules: ReadonlyArray<Rule>): LintApp {
   const linter = createLinter(rules);
   const ruleInfos = rules.map(describeRule);
 

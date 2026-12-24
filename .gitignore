@@ -11,8 +11,8 @@ packages/*/out/
 *.tsbuildinfo
 dist
 
-# wrangler dev のローカル状態（miniflare のキャッシュ・SQLite）
-.wrangler/
+# cf のビルド結果・生成した型・ローカル状態
+.cloudflare/
 
 # Playwright の成果物
 apps/web/test-results/

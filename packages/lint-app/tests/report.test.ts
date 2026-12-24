@@ -2,14 +2,8 @@ import type { Issue, IssueLocation } from "@score-linter/linter";
 import { buildScore } from "@score-linter/score-model";
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  type FileResult,
-  formatCsv,
-  formatGithub,
-  formatJson,
-  formatMarkdown,
-  formatText,
-} from "../src/format.ts";
+import { formatCsv, formatGithub, formatJson, formatMarkdown, formatText } from "../src/format.ts";
+import type { FileResult } from "../src/format.ts";
 import { countBySeverity, presentIssues } from "../src/report.ts";
 
 // アウフタクトのある楽譜。通し番号 1 の小節に「0」と表示されている。
@@ -29,7 +23,7 @@ function issue(fields: Partial<Omit<Issue, "at">> & { at: Partial<IssueLocation>
     message: "m",
     detail: null,
     ...fields,
-    at: { partId: null, staff: null, measure: 1, tick: 0, ...fields.at } as IssueLocation,
+    at: { partId: null, staff: null, measure: 1, tick: 0, ...fields.at },
   };
 }
 
@@ -85,14 +79,14 @@ describe("出力の整形", () => {
     issue({ severity: "warning", message: 'a|b "c"', at: { partId: "p1", staff: 0, measure: 2 } }),
     issue({ ruleId: "g", message: "全体", at: { measure: 3 } }),
   ]);
-  const results: FileResult[] = [{ file: "a.musicxml", issues }];
+  const results: Array<FileResult> = [{ file: "a.musicxml", issues }];
 
   it("Markdown は表の区切りを逃がし、空の欄を - にする", () => {
     expect(formatMarkdown(results)).toBe(
       [
         "| 重大度 | パート | 小節 | メッセージ | ルール |",
         "| --- | --- | --- | --- | --- |",
-        '| WARNING | Horn | 1 | a\\|b "c" | r |',
+        String.raw`| WARNING | Horn | 1 | a\|b "c" | r |`,
         "| INFO | - | 2 | 全体 | g |",
       ].join("\n"),
     );

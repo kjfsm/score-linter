@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 export interface FetchOptions {
   repository: string;
   ref: string;
-  headers: string[];
+  headers: Array<string>;
   cacheDir: string;
 }
 
@@ -13,11 +13,11 @@ export interface FetchedHeader {
   source: string;
 }
 
-export async function fetchHeaders(opts: FetchOptions): Promise<FetchedHeader[]> {
-  const results: FetchedHeader[] = [];
+export async function fetchHeaders(opts: FetchOptions): Promise<Array<FetchedHeader>> {
+  const results: Array<FetchedHeader> = [];
   for (const path of opts.headers) {
     const cachePath = join(opts.cacheDir, opts.ref, path);
-    let source: string | null = null;
+    let source: string | null;
     try {
       source = await readFile(cachePath, "utf8");
     } catch {
@@ -49,7 +49,9 @@ export async function resolveCommitSha(opts: ResolveShaOptions): Promise<string>
 
   try {
     const cached = (await readFile(cachePath, "utf8")).trim();
-    if (/^[0-9a-f]{40}$/i.test(cached)) return cached;
+    if (/^[0-9a-f]{40}$/i.test(cached)) {
+      return cached;
+    }
   } catch {
     // キャッシュ読み込みに失敗した場合はそのまま下の処理に進む
   }
@@ -60,7 +62,9 @@ export async function resolveCommitSha(opts: ResolveShaOptions): Promise<string>
     "User-Agent": "musescore-sdk-types-generator",
   };
   const token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN;
-  if (token) headers.Authorization = `Bearer ${token}`;
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
 
   const res = await fetch(url, { headers });
   if (!res.ok) {

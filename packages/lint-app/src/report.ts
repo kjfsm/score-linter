@@ -52,15 +52,19 @@ function resolveMessage(score: Score, issue: Issue): string {
     /\{\{(measure|part):(\w+)\}\}/g,
     (whole, kind: string, key: string) => {
       const value = issue.detail?.[key];
-      if (typeof value !== "number") return whole;
-      if (kind === "measure") return measureText(labelOf(score, value));
+      if (typeof value !== "number") {
+        return whole;
+      }
+      if (kind === "measure") {
+        return measureText(labelOf(score, value));
+      }
       return partOfStaff(score, value)?.name ?? `Staff ${value + 1}`;
     },
   );
 }
 
 /** linter の指摘に表示の情報を付け、どのホストでも同じ順に並べる。 */
-export function presentIssues(score: Score, issues: readonly Issue[]): ReportedIssue[] {
+export function presentIssues(score: Score, issues: ReadonlyArray<Issue>): Array<ReportedIssue> {
   const reported = issues.map((issue): ReportedIssue => {
     const staff = issue.at.staff;
     return {
@@ -81,9 +85,11 @@ export function presentIssues(score: Score, issues: readonly Issue[]): ReportedI
 }
 
 export function countBySeverity(
-  issues: readonly { severity: Severity }[],
+  issues: ReadonlyArray<{ severity: Severity }>,
 ): Record<Severity, number> {
   const counts: Record<Severity, number> = { error: 0, warning: 0, info: 0 };
-  for (const issue of issues) counts[issue.severity]++;
+  for (const issue of issues) {
+    counts[issue.severity]++;
+  }
   return counts;
 }

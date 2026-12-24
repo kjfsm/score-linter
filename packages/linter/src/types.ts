@@ -19,16 +19,16 @@ interface OptionSpecBase {
  */
 export type OptionSpec =
   | (OptionSpecBase & { type: "boolean"; default: boolean })
-  | (OptionSpecBase & { type: "select"; choices: readonly OptionChoice[]; default: string })
+  | (OptionSpecBase & { type: "select"; choices: ReadonlyArray<OptionChoice>; default: string })
   | (OptionSpecBase & {
       type: "multiselect";
-      choices: readonly OptionChoice[];
-      default: readonly string[];
+      choices: ReadonlyArray<OptionChoice>;
+      default: ReadonlyArray<string>;
     });
 
 export type OptionSpecs = Readonly<Record<string, OptionSpec>>;
 
-type ChoiceValue<S> = S extends { choices: readonly (infer C)[] }
+type ChoiceValue<S> = S extends { choices: ReadonlyArray<infer C> }
   ? C extends { value: infer V }
     ? V
     : never
@@ -40,10 +40,10 @@ export type OptionValues<S extends OptionSpecs> = {
     ? boolean
     : S[K] extends { type: "select" }
       ? ChoiceValue<S[K]>
-      : ChoiceValue<S[K]>[];
+      : Array<ChoiceValue<S[K]>>;
 };
 
-export type OptionValue = boolean | string | string[];
+export type OptionValue = boolean | string | Array<string>;
 
 export type RuleCategory = "tempo" | "dynamics" | "articulation" | "slur-tie" | "notation";
 
@@ -100,8 +100,8 @@ export interface RuleExample {
 
 /** invalid は 1 件以上の指摘、valid は指摘なしになる楽譜。組み込みルールはどちらも 1 つ以上持つ。 */
 export interface RuleExamples {
-  invalid: readonly RuleExample[];
-  valid: readonly RuleExample[];
+  invalid: ReadonlyArray<RuleExample>;
+  valid: ReadonlyArray<RuleExample>;
 }
 
 export interface Rule<S extends OptionSpecs = OptionSpecs, M extends string = string> {

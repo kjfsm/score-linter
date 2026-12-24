@@ -24,9 +24,11 @@ function inline(value: unknown): string {
 }
 
 /** `items` を 1 行 1 要素の配列として書く断片の列。 */
-function arrayPieces(items: readonly unknown[], indent: string): Piece[] {
-  if (items.length === 0) return [() => "[]"];
-  const pieces: Piece[] = [() => "["];
+function arrayPieces(items: ReadonlyArray<unknown>, indent: string): Array<Piece> {
+  if (items.length === 0) {
+    return [() => "[]"];
+  }
+  const pieces: Array<Piece> = [() => "["];
   items.forEach((item, i) => {
     const comma = i < items.length - 1 ? "," : "";
     pieces.push(() => `\n${indent}${INDENT}${inline(item)}${comma}`);
@@ -35,9 +37,9 @@ function arrayPieces(items: readonly unknown[], indent: string): Piece[] {
   return pieces;
 }
 
-function stavesPieces(score: Score): Piece[] {
+function stavesPieces(score: Score): Array<Piece> {
   const pad = INDENT.repeat(2);
-  const pieces: Piece[] = [() => "["];
+  const pieces: Array<Piece> = [() => "["];
   score.staves.forEach((staff, i) => {
     pieces.push(
       () =>
@@ -58,11 +60,13 @@ function stavesPieces(score: Score): Piece[] {
 }
 
 export function createSnapshotWriter(score: Score): SnapshotWriter {
-  const pieces: Piece[] = [() => "{"];
-  const field = (key: keyof Score, body: Piece[], last = false) => {
+  const pieces: Array<Piece> = [() => "{"];
+  const field = (key: keyof Score, body: Array<Piece>, last = false) => {
     pieces.push(() => `\n${INDENT}${inline(key)}: `);
     pieces.push(...body);
-    if (!last) pieces.push(() => ",");
+    if (!last) {
+      pieces.push(() => ",");
+    }
   };
   field("parts", [() => inline(score.parts)]);
   field("measures", arrayPieces(score.measures, INDENT));
@@ -74,7 +78,7 @@ export function createSnapshotWriter(score: Score): SnapshotWriter {
   field("staves", stavesPieces(score), true);
   pieces.push(() => "\n}\n");
 
-  const out: string[] = [];
+  const out: Array<string> = [];
   let done = 0;
   return {
     total: pieces.length,
@@ -83,7 +87,9 @@ export function createSnapshotWriter(score: Score): SnapshotWriter {
     },
     step(max) {
       const end = Math.min(pieces.length, done + max);
-      for (; done < end; done++) out.push(pieces[done]!());
+      for (; done < end; done++) {
+        out.push(pieces[done]!());
+      }
       return done >= pieces.length;
     },
     text() {

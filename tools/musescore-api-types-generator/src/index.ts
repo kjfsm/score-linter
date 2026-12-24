@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 
 import { emit } from "./emit.ts";
 import { fetchHeaders, resolveCommitSha } from "./fetch.ts";
@@ -8,15 +8,15 @@ import { parseHeader } from "./parse.ts";
 export interface GenerateOptions {
   repository: string;
   ref: string;
-  headers: string[];
+  headers: Array<string>;
   /** enum 定義のみを取り出すヘッダ群。クラス定義は無視する。 */
-  enumHeaders?: string[];
+  enumHeaders?: Array<string>;
   cacheDir: string;
   outDir: string;
 }
 
 export interface GenerateResult {
-  warnings: string[];
+  warnings: Array<string>;
   commitSha: string;
   ref: string;
 }
@@ -80,5 +80,3 @@ export const generatedFrom = {
 } as const;
 `;
 }
-
-void dirname; // ESM の解決でインポートの副作用が出ないように保持する

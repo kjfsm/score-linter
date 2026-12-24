@@ -92,7 +92,9 @@ describe("parseOptionText", () => {
     expect(parseOptionText("scope", SPECS.scope, "group")).toEqual({ ok: true, value: "group" });
     const bad = parseOptionText("scope", SPECS.scope, "nope");
     expect(bad.ok).toBe(false);
-    if (!bad.ok) expect(bad.error).toContain("all / group");
+    if (!bad.ok) {
+      expect(bad.error).toContain("all / group");
+    }
   });
 
   it("multiselect はカンマ区切りを choices 順に正規化する", () => {
@@ -109,7 +111,9 @@ describe("parseOptionText", () => {
   it("multiselect に未知の値が 1 つでもあればエラー", () => {
     const bad = parseOptionText("symbols", SPECS.symbols, "bracket,nope");
     expect(bad.ok).toBe(false);
-    if (!bad.ok) expect(bad.error).toContain("nope");
+    if (!bad.ok) {
+      expect(bad.error).toContain("nope");
+    }
   });
 
   it("boolean は true/false 表記を受理し、それ以外はエラー", () => {

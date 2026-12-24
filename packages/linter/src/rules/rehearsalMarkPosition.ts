@@ -40,10 +40,14 @@ export const rehearsalMarkPosition = defineRule({
   run({ score, report }) {
     const seen = new Set<number>();
     for (const a of ofKind(score.annotations, "rehearsal")) {
-      if (seen.has(a.tick)) continue;
+      if (seen.has(a.tick)) {
+        continue;
+      }
       seen.add(a.tick);
       const measure = measureBySerial(score, a.measure);
-      if (!measure || measure.startTick === a.tick) continue;
+      if (!measure || measure.startTick === a.tick) {
+        continue;
+      }
       report({
         at: { measure: a.measure, tick: a.tick },
         messageId: "notAtStart",

@@ -37,8 +37,12 @@ export const tiePitchMismatch = defineRule({
   },
   run({ score, report }) {
     for (const tie of score.ties) {
-      if (tie.startPitch === null || tie.endPitch === null) continue;
-      if (tie.startPitch === tie.endPitch) continue;
+      if (tie.startPitch === null || tie.endPitch === null) {
+        continue;
+      }
+      if (tie.startPitch === tie.endPitch) {
+        continue;
+      }
       report({
         at: {
           staff: tie.staff,

@@ -31,9 +31,13 @@ export const openingTempo = defineRule({
   },
   run({ score, report }) {
     const first = firstEventTick(score, TOP_STAFF);
-    if (first === null) return;
+    if (first === null) {
+      return;
+    }
     const tempos = ofKind(annotationsAffecting(score, TOP_STAFF), "tempo");
-    if (tempos.some((a) => a.tick <= first)) return;
+    if (tempos.some((a) => a.tick <= first)) {
+      return;
+    }
     report({ at: { staff: TOP_STAFF, measure: 1, tick: first }, messageId: "missing" });
   },
 });

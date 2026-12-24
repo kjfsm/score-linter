@@ -9,13 +9,17 @@ import type { PartGroup } from "./types.ts";
  * - 同じ種類・同じ範囲の括弧は 1 本に畳む。MuseScore では別カラムに重複して現れることがある。
  * - 開始譜表の昇順、同じなら覆う譜表数の降順。入れ子は外側が先に来る。
  */
-export function normalizePartGroups(groups: readonly PartGroup[]): PartGroup[] {
-  const out: PartGroup[] = [];
+export function normalizePartGroups(groups: ReadonlyArray<PartGroup>): Array<PartGroup> {
+  const out: Array<PartGroup> = [];
   const seen = new Set<string>();
   for (const group of groups) {
-    if (group.staffCount < 2) continue;
+    if (group.staffCount < 2) {
+      continue;
+    }
     const key = `${group.symbol}:${group.firstStaff}:${group.staffCount}`;
-    if (seen.has(key)) continue;
+    if (seen.has(key)) {
+      continue;
+    }
     seen.add(key);
     out.push({ ...group });
   }

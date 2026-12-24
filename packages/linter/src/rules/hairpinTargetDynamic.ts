@@ -39,9 +39,13 @@ export const hairpinTargetDynamic = defineRule({
   run({ score, report }) {
     const end = lastTick(score);
     for (const hp of score.hairpins) {
-      if (dynamicsAffecting(score, hp.staff).some((a) => a.tick === hp.endTick)) continue;
+      if (dynamicsAffecting(score, hp.staff).some((a) => a.tick === hp.endTick)) {
+        continue;
+      }
       // 曲尾まで伸びるヘアピン（dim. al niente など）は到達先を持たないのが普通
-      if (hp.endTick >= end) continue;
+      if (hp.endTick >= end) {
+        continue;
+      }
       report({
         at: {
           staff: hp.staff,

@@ -20,8 +20,8 @@ interface TechniquePairConfig {
   name: string;
   description: string;
   docs: string;
-  on: readonly Technique[];
-  off: readonly Technique[];
+  on: ReadonlyArray<Technique>;
+  off: ReadonlyArray<Technique>;
   /** 文面に出す表記。on・off が複数の奏法を含んでも、代表の 1 つを書く。 */
   onLabel: string;
   offLabel: string;
@@ -42,8 +42,8 @@ interface Switch {
  * パートの奏法の切り替えを時間順に並べる。同じパートの複数の譜表に同じ指示が書かれて
  * いても 1 回と数える。
  */
-function switchesOf(score: Score, staves: readonly number[]): Switch[] {
-  const all: Switch[] = [];
+function switchesOf(score: Score, staves: ReadonlyArray<number>): Array<Switch> {
+  const all: Array<Switch> = [];
   for (const staff of staves) {
     for (const a of annotationsOn(score, staff)) {
       const technique = techniqueOf(a);
@@ -69,7 +69,9 @@ function switchesOf(score: Score, staves: readonly number[]): Switch[] {
   const seen = new Set<string>();
   return sorted.filter((s) => {
     const key = `${s.tick}|${s.text}`;
-    if (seen.has(key)) return false;
+    if (seen.has(key)) {
+      return false;
+    }
     seen.add(key);
     return true;
   });
@@ -94,7 +96,9 @@ export function techniquePair(
     run({ score, report }) {
       for (const part of score.parts) {
         const staff = part.staves[0];
-        if (staff === undefined) continue;
+        if (staff === undefined) {
+          continue;
+        }
         let isOn = false;
         let hasBeenOn = false;
         let last: Switch | null = null;
@@ -117,12 +121,16 @@ export function techniquePair(
 
         for (const s of switchesOf(score, part.staves)) {
           if (config.on.includes(s.technique)) {
-            if (isOn && last) reportDuplicate(s, last, "onDuplicate", config.onDuplicateSeverity);
+            if (isOn && last) {
+              reportDuplicate(s, last, "onDuplicate", config.onDuplicateSeverity);
+            }
             isOn = true;
             hasBeenOn = true;
             last = s;
           } else if (config.off.includes(s.technique)) {
-            if (!isOn && hasBeenOn && last) reportDuplicate(s, last, "offDuplicate");
+            if (!isOn && hasBeenOn && last) {
+              reportDuplicate(s, last, "offDuplicate");
+            }
             isOn = false;
             last = s;
           }

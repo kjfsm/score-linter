@@ -36,13 +36,19 @@ export function extractMxl(bytes: Uint8Array): string {
     const rootfiles = root ? child(root, "rootfiles") : undefined;
     for (const rf of rootfiles ? childrenNamed(rootfiles, "rootfile") : []) {
       const path = attr(rf, "full-path");
-      if (path && entries[path]) return decodeXml(entries[path]);
+      if (path && entries[path]) {
+        return decodeXml(entries[path]);
+      }
     }
   }
 
   for (const [name, data] of Object.entries(entries)) {
-    if (name.startsWith("META-INF/")) continue;
-    if (/\.(musicxml|xml)$/i.test(name)) return decodeXml(data);
+    if (name.startsWith("META-INF/")) {
+      continue;
+    }
+    if (/\.(musicxml|xml)$/i.test(name)) {
+      return decodeXml(data);
+    }
   }
 
   throw new Error(

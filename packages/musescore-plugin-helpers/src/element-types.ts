@@ -92,13 +92,13 @@ const ELEMENT_TYPE_NAMES = {
   TIMESIG: "TimeSig",
   CLEF: "Clef",
   FERMATA: "Fermata",
-} satisfies Partial<Record<ElementTypeName, string | readonly string[]>>;
+} satisfies Partial<Record<ElementTypeName, string | ReadonlyArray<string>>>;
 
 // Generates a type-guard predicate from a name or name list.
-function makeIs(names: string | readonly string[]) {
+function makeIs(names: string | ReadonlyArray<string>) {
   return (el: ScoreElement | null | undefined): el is EngravingItem =>
     el != null &&
-    (Array.isArray(names) ? (names as readonly string[]).includes(el.name) : el.name === names);
+    (Array.isArray(names) ? (names as ReadonlyArray<string>).includes(el.name) : el.name === names);
 }
 
 export const isDynamic = makeIs(ELEMENT_TYPE_NAMES.DYNAMIC);

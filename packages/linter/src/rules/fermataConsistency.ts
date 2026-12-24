@@ -45,10 +45,13 @@ export const fermataConsistency = defineRule({
     for (const staff of score.staves) {
       for (const voice of staff.voices) {
         for (const e of voice.events) {
-          if (!e.fermata) continue;
+          if (!e.fermata) {
+            continue;
+          }
           const entry = withFermata.get(e.measure);
-          if (!entry) withFermata.set(e.measure, { staves: new Set([staff.index]), tick: e.tick });
-          else {
+          if (!entry) {
+            withFermata.set(e.measure, { staves: new Set([staff.index]), tick: e.tick });
+          } else {
             entry.staves.add(staff.index);
             entry.tick = Math.min(entry.tick, e.tick);
           }
@@ -59,11 +62,15 @@ export const fermataConsistency = defineRule({
     // 譜表ではなくパートで比べる。ピアノは片手の譜表にだけフェルマータを書くことがある
     for (const [measure, { staves, tick }] of [...withFermata].sort((a, b) => a[0] - b[0])) {
       for (const part of score.parts) {
-        if (part.staves.some((s) => staves.has(s))) continue;
+        if (part.staves.some((s) => staves.has(s))) {
+          continue;
+        }
         const played = part.staves.find((s) =>
           score.staves[s]?.voices.some((_, v) => voiceEventsIn(score, s, v, measure).length > 0),
         );
-        if (played === undefined) continue;
+        if (played === undefined) {
+          continue;
+        }
         report({
           at: { staff: played, measure, tick },
           messageId: "missing",

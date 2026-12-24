@@ -1,18 +1,11 @@
-import {
-  createLintApp,
-  type FileResult,
-  formatCsv,
-  formatMarkdown,
-  formatText,
-  type HostDiagnostic,
-  type ReportedIssue,
-  type Settings,
-} from "@score-linter/lint-app";
+import { createLintApp, formatCsv, formatMarkdown, formatText } from "@score-linter/lint-app";
+import type { FileResult, HostDiagnostic, ReportedIssue, Settings } from "@score-linter/lint-app";
 import type { RuleTiming, Severity } from "@score-linter/linter";
 import { builtinRules } from "@score-linter/linter";
 import type { MuseScore } from "@score-linter/musescore-api-types";
 import { connect } from "@score-linter/musescore-plugin-helpers";
-import { type MuseScoreOrigins, readMuseScore } from "@score-linter/reader-musescore";
+import { readMuseScore } from "@score-linter/reader-musescore";
+import type { MuseScoreOrigins } from "@score-linter/reader-musescore";
 import type { Score } from "@score-linter/score-model";
 
 export const app = createLintApp(builtinRules);
@@ -20,18 +13,18 @@ export const app = createLintApp(builtinRules);
 /** QML が保持して、スナップショット・ジャンプ・コピーに使う 1 回分の結果。 */
 export interface LintRun {
   /** 版の食い違いと読めなかった小節の警告も、指摘として同じ順・同じ数え方に入る。 */
-  issues: ReportedIssue[];
+  issues: Array<ReportedIssue>;
   counts: Record<Severity, number>;
   /** パートの絞り込みに出すパート。同じ名前のパートも別に並ぶ。 */
-  parts: { id: string; name: string }[];
+  parts: Array<{ id: string; name: string }>;
   /** 計測を頼まれたときだけ埋まる。 */
   perfText: string;
   score: Score;
   origins: MuseScoreOrigins;
 }
 
-function perfReport(readMs: number, timings: RuleTiming[]): string {
-  const rows: [string, number][] = [
+function perfReport(readMs: number, timings: Array<RuleTiming>): string {
+  const rows: Array<[string, number]> = [
     ["readMuseScore", readMs],
     ...timings.map((t): [string, number] => [t.ruleId, t.ms]),
   ];
@@ -49,14 +42,16 @@ function perfReport(readMs: number, timings: RuleTiming[]): string {
 export function lintCurrentScore(host: MuseScore, settings: Settings, measure: boolean): LintRun {
   const helpers = connect(host);
   const msScore = host.curScore;
-  if (!msScore) throw new Error("スコアが開かれていません");
+  if (!msScore) {
+    throw new Error("スコアが開かれていません");
+  }
 
   const started = Date.now();
   const { score, origins, unreadMeasures } = readMuseScore(helpers, msScore);
   const readMs = Date.now() - started;
 
   const version = helpers.checkVersion();
-  const diagnostics: HostDiagnostic[] = [];
+  const diagnostics: Array<HostDiagnostic> = [];
   if (!version.ok) {
     diagnostics.push({ id: "internal-version-mismatch", message: version.message, measure: 0 });
   }
@@ -88,7 +83,9 @@ export function selectionFor(
   issue: ReportedIssue,
 ): { startTick: number; endTick: number; staff: number } | null {
   const origin = run.origins.measures[issue.measure - 1];
-  if (!origin) return null;
+  if (!origin) {
+    return null;
+  }
   return {
     startTick: origin.firstSegmentTick,
     endTick: origin.lastSegmentTick + 1,
@@ -98,10 +95,16 @@ export function selectionFor(
 
 export type CopyFormat = "text" | "markdown" | "csv";
 
-export function formatForCopy(issues: ReportedIssue[], format: CopyFormat): string {
-  if (issues.length === 0) return "";
-  const results: FileResult[] = [{ file: "", issues }];
-  if (format === "markdown") return formatMarkdown(results);
-  if (format === "csv") return formatCsv(results);
+export function formatForCopy(issues: Array<ReportedIssue>, format: CopyFormat): string {
+  if (issues.length === 0) {
+    return "";
+  }
+  const results: Array<FileResult> = [{ file: "", issues }];
+  if (format === "markdown") {
+    return formatMarkdown(results);
+  }
+  if (format === "csv") {
+    return formatCsv(results);
+  }
   return formatText(results);
 }

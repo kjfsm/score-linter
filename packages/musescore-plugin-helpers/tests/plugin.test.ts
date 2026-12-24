@@ -60,7 +60,9 @@ describe("checkHostVersion / assertHostVersion", () => {
     const host = mockHost(MAJOR, MINOR + 1);
     const check = checkHostVersion(host);
     expect(check.ok).toBe(false);
-    if (!check.ok) expect(check.message).toMatch(/バージョン不一致/);
+    if (!check.ok) {
+      expect(check.message).toMatch(/バージョン不一致/);
+    }
     expect(() => assertHostVersion(host)).toThrow(/バージョン不一致/);
   });
 });

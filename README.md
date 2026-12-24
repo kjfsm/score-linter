@@ -199,13 +199,13 @@ MusicXML をドラッグ&ドロップすると、その場で同じルールが�
 MuseScore も Node も要りません。結果は Markdown / CSV でも書き出せます（ブラウザの中でファイルを作るだけで、通信はしません）。
 
 **読み込んだファイルはサーバーに送信されません。** このサイトは Cloudflare Workers の
-static assets だけで構成されており、`wrangler.jsonc` に `main` を書いていないため
+static assets だけで構成されており、`cloudflare.config.ts` に `entrypoint` を書いていないため
 **リクエストを受け取る Worker スクリプトが存在しません**。受け取る側のコードが無い、というのが
 「送信されない」ことの根拠です。
 
 加えて配信時のセキュリティヘッダで `connect-src 'none'` を指定しているため、ページからの
 fetch / XHR / WebSocket / sendBeacon がブラウザレベルで禁止されています。CI では Playwright で
-`wrangler dev`（`_headers` の CSP ごと配信）を開き、楽譜を読み込んで lint させたうえで、
+`vp preview`（ビルド結果を workerd が `_headers` の CSP ごと配信）を開き、楽譜を読み込んで lint させたうえで、
 外への通信と CSP 違反が 0 件であることを確かめています（`apps/web/e2e/privacy.spec.ts`、`pnpm --filter @score-linter/web test:e2e`）。
 OSMD のような第三者のコードも含めて、実際にブラウザで動いたときの通信を見ます（OSMD 自体は URL 文字列を
 渡したときのみ内部で通信ヘルパーを使うコード経路を持ちますが、Web 版では常に読み込み済みの MusicXML
@@ -213,8 +213,8 @@ OSMD のような第三者のコードも含めて、実際にブラウザで動
 
 ```bash
 pnpm dev:web        # Vite の開発サーバー（_headers は再現されない）
-pnpm build:web      # apps/web/dist を生成
-pnpm preview:web    # wrangler dev。_headers が適用された状態で確認できる
+pnpm build:web      # apps/web/.cloudflare/output を生成
+pnpm preview:web    # ビルド結果を配る（先に build:web）。_headers が適用された状態で確認できる
 pnpm deploy:web     # Cloudflare へデプロイ（手動）
 ```
 

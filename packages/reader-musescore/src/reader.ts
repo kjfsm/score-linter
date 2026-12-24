@@ -52,18 +52,18 @@ import { barlineKindOf, dynamicText, notesOf, tiePitches } from "./elements.ts";
  */
 export interface MuseScoreOrigins {
   /** 添字 + 1 が小節の通し番号。範囲選択に使う、小節の最初と最後のセグメントの tick。 */
-  measures: { firstSegmentTick: number; lastSegmentTick: number }[];
+  measures: Array<{ firstSegmentTick: number; lastSegmentTick: number }>;
 }
 
 export interface MuseScoreRead {
   score: Score;
   origins: MuseScoreOrigins;
   /** 読み取りの途中で失敗した小節の通し番号。その小節の要素は途中までしか入っていない。 */
-  unreadMeasures: number[];
+  unreadMeasures: Array<number>;
 }
 
-function readParts(score: MsScore): PartInit[] {
-  const parts: PartInit[] = [];
+function readParts(score: MsScore): Array<PartInit> {
+  const parts: Array<PartInit> = [];
   let covered = 0;
   (score.parts ?? []).forEach((part, i) => {
     const staffCount = trackToStaffIdx(part.endTrack) - trackToStaffIdx(part.startTrack);
@@ -96,12 +96,16 @@ function readPartGroups(score: MsScore, helpers: ConnectedHelpers, builder: Scor
   const staves = score.staves ?? [];
   for (let i = 0; i < staves.length; i++) {
     const staff = staves[i];
-    if (!staff) continue;
+    if (!staff) {
+      continue;
+    }
     const firstStaff = typeof staff.idx === "number" ? staff.idx : i;
     for (const bracket of staff.brackets ?? []) {
       const name = helpers.bracketTypeName(bracket.systemBracket);
       const symbol = name === null ? undefined : BRACKET_SYMBOL[name];
-      if (!symbol || typeof bracket.bracketSpan !== "number") continue;
+      if (!symbol || typeof bracket.bracketSpan !== "number") {
+        continue;
+      }
       builder.addPartGroup({ symbol, firstStaff, staffCount: bracket.bracketSpan });
     }
   }
@@ -110,11 +114,17 @@ function readPartGroups(score: MsScore, helpers: ConnectedHelpers, builder: Scor
 function readTimeSignature(measure: MsMeasure): TimeSignature | null {
   const sig = getMeasureTimeSig(measure);
   const slash = sig.indexOf("/");
-  if (slash <= 0) return null;
+  if (slash <= 0) {
+    return null;
+  }
   const numerator = Number(sig.slice(0, slash));
   const denominator = Number(sig.slice(slash + 1));
-  if (!Number.isInteger(numerator) || !Number.isInteger(denominator)) return null;
-  if (numerator <= 0 || denominator <= 0) return null;
+  if (!Number.isInteger(numerator) || !Number.isInteger(denominator)) {
+    return null;
+  }
+  if (numerator <= 0 || denominator <= 0) {
+    return null;
+  }
   return { numerator, denominator };
 }
 
@@ -142,9 +152,15 @@ function hintsOf(ann: EngravingItem, helpers: ConnectedHelpers): AnnotationHints
     const bpm = getTempoBpm(ann);
     return { kind: "tempo", bpm: finite(bpm) && bpm > 0 ? bpm : null };
   }
-  if (isDynamic(ann)) return { kind: "dynamic" };
-  if (isRehearsalMark(ann)) return { kind: "rehearsal" };
-  if (isExpression(ann) || isStaffText(ann) || isSystemText(ann)) return {};
+  if (isDynamic(ann)) {
+    return { kind: "dynamic" };
+  }
+  if (isRehearsalMark(ann)) {
+    return { kind: "rehearsal" };
+  }
+  if (isExpression(ann) || isStaffText(ann) || isSystemText(ann)) {
+    return {};
+  }
   // 歌詞やコードネームなど、ルールが扱わない注記
   return null;
 }
@@ -157,9 +173,13 @@ function readAnnotations(
 ): void {
   for (const ann of seg.annotations ?? []) {
     const raw = getAnnotationText(ann);
-    if (raw.length === 0) continue;
+    if (raw.length === 0) {
+      continue;
+    }
     const hints = hintsOf(ann, helpers);
-    if (hints === null) continue;
+    if (hints === null) {
+      continue;
+    }
     const staff = getAnnotationStaffIdx(ann);
     builder.addAnnotation({
       tick: seg.tick,
@@ -173,7 +193,7 @@ function readAnnotations(
 
 // elementAt は QML と C++ の境界を越えるので 1 track につき 1 回に抑える（走査時間は
 // ほぼこの呼び出し回数で決まる）。配列を毎回作ると GC が増えるので使い回す。走査は同期で再入しない。
-const trackElements: (EngravingItem | null)[] = [null, null, null, null];
+const trackElements: Array<EngravingItem | null> = [null, null, null, null];
 
 function readStaff(
   seg: Segment,
@@ -189,9 +209,13 @@ function readStaff(
 
   for (let voice = 0; voice < VOICES_PER_STAFF; voice++) {
     const el = trackElements[voice];
-    if (!isChord(el) && !isRest(el)) continue;
+    if (!isChord(el) && !isRest(el)) {
+      continue;
+    }
     // グレースノートは拍の位置を持たない
-    if (isChord(el) && helpers.isGraceNote(el)) continue;
+    if (isChord(el) && helpers.isGraceNote(el)) {
+      continue;
+    }
 
     const common = {
       tick: seg.tick,
@@ -215,10 +239,15 @@ function readStaff(
     });
     for (const note of el.notes ?? []) {
       const tie = note.tieForward;
-      if (tie) builder.addTie({ staff, voice, ...getSpannerRange(tie), ...tiePitches(tie) });
+      if (tie) {
+        builder.addTie({ staff, voice, ...getSpannerRange(tie), ...tiePitches(tie) });
+      }
       for (const spanner of note.spannerForward ?? []) {
-        if (isHairpin(spanner)) builder.addHairpin({ staff, ...getHairpinRange(spanner) });
-        else if (isSlur(spanner)) builder.addSlur({ staff, voice, ...getSpannerRange(spanner) });
+        if (isHairpin(spanner)) {
+          builder.addHairpin({ staff, ...getHairpinRange(spanner) });
+        } else if (isSlur(spanner)) {
+          builder.addSlur({ staff, voice, ...getSpannerRange(spanner) });
+        }
       }
     }
   }
@@ -226,7 +255,9 @@ function readStaff(
   // システムの頭と予告の調号は MuseScore がレイアウトで生成したもので、書かれた調号ではない
   const key = trackElements[0];
   const fifths = isKeySig(key) && !key.generated ? helpers.keyFifths(key.actualKey) : null;
-  if (fifths !== null) builder.addKeySignature(staff, { tick: seg.tick, measure, fifths });
+  if (fifths !== null) {
+    builder.addKeySignature(staff, { tick: seg.tick, measure, fifths });
+  }
 
   for (let voice = 0; voice < VOICES_PER_STAFF; voice++) {
     const el = trackElements[voice];
@@ -249,7 +280,7 @@ export function readMuseScore(helpers: ConnectedHelpers, msScore: MsScore): Muse
   const builder = createScoreBuilder(readParts(msScore));
   readPartGroups(msScore, helpers, builder);
   const origins: MuseScoreOrigins = { measures: [] };
-  const unreadMeasures: number[] = [];
+  const unreadMeasures: Array<number> = [];
 
   let serial = 0;
   let nextStart = 0;
@@ -274,7 +305,11 @@ export function readMuseScore(helpers: ConnectedHelpers, msScore: MsScore): Muse
       for (let seg: Segment | null = m.firstSegment; seg; seg = seg.nextInMeasure) {
         readAnnotations(seg, serial, helpers, builder);
         const fermataTracks = new Set<number>();
-        for (const ann of seg.annotations ?? []) if (isFermata(ann)) fermataTracks.add(ann.track);
+        for (const ann of seg.annotations ?? []) {
+          if (isFermata(ann)) {
+            fermataTracks.add(ann.track);
+          }
+        }
         for (let staff = 0; staff < msScore.nstaves; staff++) {
           readStaff(seg, serial, staff, fermataTracks, helpers, builder);
         }

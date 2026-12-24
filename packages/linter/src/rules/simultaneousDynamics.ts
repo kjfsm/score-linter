@@ -48,17 +48,22 @@ export const simultaneousDynamics = defineRule({
       return dynamic ? `mark:${dynamic.mark}` : `text:${normalizeText(a.text)}`;
     };
     for (const { index: staff } of score.staves) {
-      const byTick = new Map<number, Annotation[]>();
+      const byTick = new Map<number, Array<Annotation>>();
       for (const a of dynamicsOn(score, staff)) {
         const group = byTick.get(a.tick);
-        if (group) group.push(a);
-        else byTick.set(a.tick, [a]);
+        if (group) {
+          group.push(a);
+        } else {
+          byTick.set(a.tick, [a]);
+        }
       }
       const ticks = [...byTick.keys()].sort((a, b) => a - b);
       for (const tick of ticks) {
         const group = byTick.get(tick)!;
         const first = group[0]!;
-        if (group.length < 2 || new Set(group.map(identity)).size < 2) continue;
+        if (group.length < 2 || new Set(group.map(identity)).size < 2) {
+          continue;
+        }
         const texts = group.map((a) => a.text || "(?)");
         report({
           at: { staff, measure: first.measure, tick },

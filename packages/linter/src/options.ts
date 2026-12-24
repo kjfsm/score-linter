@@ -4,8 +4,10 @@ import type { OptionSpec, OptionSpecs, OptionValue, OptionValues } from "./types
 function normalizeMultiselect(
   spec: OptionSpec & { type: "multiselect" },
   raw: unknown,
-): string[] | null {
-  if (!Array.isArray(raw)) return null;
+): Array<string> | null {
+  if (!Array.isArray(raw)) {
+    return null;
+  }
   const picked = new Set(raw.filter((v): v is string => typeof v === "string"));
   return spec.choices.map((c) => c.value).filter((v) => picked.has(v));
 }
@@ -31,17 +33,24 @@ export function resolveOptions<S extends OptionSpecs>(specs: S, raw: unknown): O
     const spec = specs[key]!;
     out[key] = defaultOptionValue(spec);
     const value = given[key];
-    if (value === undefined) continue;
+    if (value === undefined) {
+      continue;
+    }
 
     if (spec.type === "boolean") {
-      if (typeof value === "boolean") out[key] = value;
-    } else if (spec.type === "select") {
-      if (typeof value === "string" && spec.choices.some((c) => c.value === value))
+      if (typeof value === "boolean") {
         out[key] = value;
+      }
+    } else if (spec.type === "select") {
+      if (typeof value === "string" && spec.choices.some((c) => c.value === value)) {
+        out[key] = value;
+      }
     } else {
       // 空配列は「どれも選ばない」という有効な指定
       const normalized = normalizeMultiselect(spec, value);
-      if (normalized !== null) out[key] = normalized;
+      if (normalized !== null) {
+        out[key] = normalized;
+      }
     }
   }
   return out as OptionValues<S>;
@@ -49,8 +58,8 @@ export function resolveOptions<S extends OptionSpecs>(specs: S, raw: unknown): O
 
 export type OptionParseResult = { ok: true; value: OptionValue } | { ok: false; error: string };
 
-const BOOLEAN_TRUE = ["true", "1", "yes", "on"];
-const BOOLEAN_FALSE = ["false", "0", "no", "off"];
+const BOOLEAN_TRUE = new Set(["true", "1", "yes", "on"]);
+const BOOLEAN_FALSE = new Set(["false", "0", "no", "off"]);
 
 /**
  * 人が打った文字列（CLI の `--rule-option=<id>.<key>=<value>` など）を値に変換する。
@@ -60,21 +69,29 @@ export function parseOptionText(key: string, spec: OptionSpec, text: string): Op
   const t = text.trim();
   if (spec.type === "boolean") {
     const lower = t.toLowerCase();
-    if (BOOLEAN_TRUE.includes(lower)) return { ok: true, value: true };
-    if (BOOLEAN_FALSE.includes(lower)) return { ok: true, value: false };
+    if (BOOLEAN_TRUE.has(lower)) {
+      return { ok: true, value: true };
+    }
+    if (BOOLEAN_FALSE.has(lower)) {
+      return { ok: true, value: false };
+    }
     return { ok: false, error: `'${key}' は true / false で指定してください（指定値: ${text}）` };
   }
 
   const known = spec.choices.map((c) => c.value);
   if (spec.type === "select") {
-    if (known.includes(t)) return { ok: true, value: t };
+    if (known.includes(t)) {
+      return { ok: true, value: t };
+    }
     return {
       ok: false,
       error: `'${key}' に指定できるのは ${known.join(" / ")} です（指定値: ${text}）`,
     };
   }
 
-  if (t === "") return { ok: true, value: [] };
+  if (t === "") {
+    return { ok: true, value: [] };
+  }
   const items = t.split(",").map((s) => s.trim());
   const unknown = items.filter((s) => !known.includes(s));
   if (unknown.length > 0) {

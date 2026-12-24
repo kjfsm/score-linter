@@ -46,7 +46,9 @@ export const repeatBarlineMatch = defineRule({
       });
     for (const bar of score.staves[TOP_STAFF]?.barlines ?? []) {
       if (bar.kind === "repeat-start") {
-        if (open) unclosed(open);
+        if (open) {
+          unclosed(open);
+        }
         open = { measure: bar.measure, tick: bar.tick };
       } else if (bar.kind === "repeat-end") {
         open = null;
@@ -54,6 +56,8 @@ export const repeatBarlineMatch = defineRule({
         open = { measure: bar.measure, tick: bar.tick };
       }
     }
-    if (open) unclosed(open);
+    if (open) {
+      unclosed(open);
+    }
   },
 });

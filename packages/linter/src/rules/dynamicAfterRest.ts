@@ -66,9 +66,13 @@ export const dynamicAfterRest = defineRule({
       for (const chord of chords) {
         const prev = previousMeasure;
         previousMeasure = chord.measure;
-        if (prev === null || chord.measure - prev - 1 < threshold) continue;
+        if (prev === null || chord.measure - prev - 1 < threshold) {
+          continue;
+        }
         const restStart = measureBySerial(score, prev + 1)?.startTick ?? chord.tick;
-        if (dynamicTicks.some((t) => t >= restStart && t <= chord.tick)) continue;
+        if (dynamicTicks.some((t) => t >= restStart && t <= chord.tick)) {
+          continue;
+        }
         report({
           at: { staff, measure: chord.measure, tick: chord.tick },
           messageId: "missing",

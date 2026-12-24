@@ -56,19 +56,23 @@ export const duplicateTempo = defineRule({
     ],
   },
   run({ score, report }) {
-    const gradualTicks: number[] = [];
-    const gradual: Annotation[] = [];
-    const resolveTicks: number[] = [];
+    const gradualTicks: Array<number> = [];
+    const gradual: Array<Annotation> = [];
+    const resolveTicks: Array<number> = [];
     for (const a of score.annotations) {
-      if (a.kind !== "tempo" && a.kind !== "text") continue;
+      if (a.kind !== "tempo" && a.kind !== "text") {
+        continue;
+      }
       if (a.directives.some((d) => d.type === "tempo-change" && d.change === "gradual")) {
         gradualTicks.push(a.tick);
         gradual.push(a);
       }
       const resets = a.directives.some((d) => d.type === "tempo-change" && d.change === "reset");
-      if (resets || (a.kind === "tempo" && bpmOf(a) !== null)) resolveTicks.push(a.tick);
+      if (resets || (a.kind === "tempo" && bpmOf(a) !== null)) {
+        resolveTicks.push(a.tick);
+      }
     }
-    const anyBetween = (ticks: number[], from: number, to: number) =>
+    const anyBetween = (ticks: Array<number>, from: number, to: number) =>
       ticks.some((t) => t >= from && t < to);
 
     const tempos = stableSortBy(
@@ -100,11 +104,17 @@ export const duplicateTempo = defineRule({
         continue;
       }
       previous = tempo;
-      if (!prev || bpm === null || bpm !== bpmOf(prev)) continue;
+      if (!prev || bpm === null || bpm !== bpmOf(prev)) {
+        continue;
+      }
       // BPM だけの表記は前の速度語を引き継ぐので、語が無ければ同じ表記とみなす
       const word = directiveOf(tempo, "tempo")?.word ?? null;
-      if (word !== null && word !== directiveOf(prev, "tempo")?.word) continue;
-      if (anyBetween(gradualTicks, prev.tick, tempo.tick)) continue;
+      if (word !== null && word !== directiveOf(prev, "tempo")?.word) {
+        continue;
+      }
+      if (anyBetween(gradualTicks, prev.tick, tempo.tick)) {
+        continue;
+      }
       report({
         at: { staff: TOP_STAFF, measure: tempo.measure, tick: tempo.tick },
         messageId: "restated",
@@ -115,22 +125,28 @@ export const duplicateTempo = defineRule({
     }
 
     // パートごとに書いた rit. は位置が少しずれることがあるので、注記の付いた先ごとに比べる
-    const byScope = new Map<string, Annotation[]>();
+    const byScope = new Map<string, Array<Annotation>>();
     for (const a of gradual) {
       const key = JSON.stringify(a.scope);
       const list = byScope.get(key);
-      if (list) list.push(a);
-      else byScope.set(key, [a]);
+      if (list) {
+        list.push(a);
+      } else {
+        byScope.set(key, [a]);
+      }
     }
     for (const list of byScope.values()) {
       const sorted = stableSortBy(list, (a, b) => a.tick - b.tick);
       for (let i = 1; i < sorted.length; i++) {
         const prev = sorted[i - 1]!;
         const cur = sorted[i]!;
-        if (cur.tick === prev.tick || normalizeText(cur.text) !== normalizeText(prev.text))
+        if (cur.tick === prev.tick || normalizeText(cur.text) !== normalizeText(prev.text)) {
           continue;
+        }
         // 前の rit. と同じ位置の a tempo はその rit. より前に効くので、解除に数えない
-        if (anyBetween(resolveTicks, prev.tick + 1, cur.tick + 1)) continue;
+        if (anyBetween(resolveTicks, prev.tick + 1, cur.tick + 1)) {
+          continue;
+        }
         const staff = staffOfScope(score, cur.scope);
         report({
           at: { ...(staff !== undefined ? { staff } : {}), measure: cur.measure, tick: cur.tick },

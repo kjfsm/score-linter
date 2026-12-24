@@ -47,7 +47,9 @@ describe("lintParsed", () => {
 
   it("fixture に仕込まれた記譜ミスを検出する", () => {
     const [result] = lintParsed(parsed, ALL_SETTINGS);
-    if (!result) throw new Error("結果が 0 件");
+    if (!result) {
+      throw new Error("結果が 0 件");
+    }
     expect(result.file).toBe("duet.musicxml");
     const ids = new Set(result.issues.map((i) => i.ruleId));
     expect(ids).toContain("tie-pitch-mismatch");
@@ -56,11 +58,12 @@ describe("lintParsed", () => {
   });
 
   it("同じ Score でも設定を変えれば結果が変わる（読み直し不要）", () => {
-    const all = lintParsed(parsed, ALL_SETTINGS)[0]!.issues;
-    const without = lintParsed(parsed, {
-      ...ALL_SETTINGS,
-      enabled: { "tie-pitch-mismatch": false },
-    })[0]!.issues;
+    const all = lintParsed(parsed, ALL_SETTINGS)[0]?.issues ?? [];
+    const without =
+      lintParsed(parsed, {
+        ...ALL_SETTINGS,
+        enabled: { "tie-pitch-mismatch": false },
+      })[0]?.issues ?? [];
     expect(all.some((i) => i.ruleId === "tie-pitch-mismatch")).toBe(true);
     expect(without.some((i) => i.ruleId === "tie-pitch-mismatch")).toBe(false);
     expect(without.length).toBeLessThan(all.length);

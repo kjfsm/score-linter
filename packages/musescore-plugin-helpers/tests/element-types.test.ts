@@ -19,7 +19,7 @@ import {
 const fake = (name: string) => ({ name }) as unknown as ScoreElement;
 
 describe("element-type predicates", () => {
-  const cases: Array<[(el: ScoreElement | null | undefined) => boolean, string, string[]]> = [
+  const cases: Array<[(el: ScoreElement | null | undefined) => boolean, string, Array<string>]> = [
     [isDynamic, "Dynamic", ["Expression", "StaffText"]],
     [isExpression, "Expression", ["Dynamic", "StaffText"]],
     [isTempo, "TempoText", ["Dynamic", "StaffText"]],

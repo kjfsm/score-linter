@@ -41,7 +41,7 @@ interface NoteSpec {
   tpc: number;
   line: number;
   accidental?: boolean;
-  articulations?: string[];
+  articulations?: Array<string>;
   tie?: { endTick: number; startPitch: number; endPitch: number };
   slur?: { ticks: number };
   hairpin?: { ticks: number };
@@ -107,11 +107,11 @@ const rest = (ticks: number): Fake => ({
 
 interface SegmentSpec {
   tick: number;
-  slots: Slot[];
-  annotations?: Fake[];
+  slots: Array<Slot>;
+  annotations?: Array<Fake>;
 }
 
-function measureOf(no: number, specs: SegmentSpec[]) {
+function measureOf(no: number, specs: Array<SegmentSpec>) {
   const segments = specs.map((spec) => ({
     tick: spec.tick,
     annotations: spec.annotations ?? [],

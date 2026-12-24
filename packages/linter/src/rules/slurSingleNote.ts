@@ -22,7 +22,9 @@ export const slurSingleNote = defineRule({
   },
   run({ score, report }) {
     for (const slur of score.slurs) {
-      if (slur.startTick !== slur.endTick) continue;
+      if (slur.startTick !== slur.endTick) {
+        continue;
+      }
       report({
         at: {
           staff: slur.staff,

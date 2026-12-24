@@ -2,15 +2,15 @@ import { mapType } from "./map-types.ts";
 import type { ClassDecl, EnumDecl, ParseResult } from "./parse.ts";
 
 export interface EmitInput {
-  perFile: { path: string; result: ParseResult }[];
+  perFile: Array<{ path: string; result: ParseResult }>;
   /** enum 定義専用ヘッダ。クラス定義は無視してトップレベル enum と class-inline enum のみ収集する。 */
-  enumOnlyFiles?: { path: string; result: ParseResult }[];
+  enumOnlyFiles?: Array<{ path: string; result: ParseResult }>;
 }
 
 export interface EmitOutput {
   pluginApi: string;
   enums: string;
-  warnings: string[];
+  warnings: Array<string>;
 }
 
 const HEADER = `// @score-linter/musescore-api-types-generator が自動生成したファイル。手で編集しないこと。
@@ -42,23 +42,33 @@ const CLASS_NAME_REMAP: Record<string, string> = { PluginAPI: "MuseScore" };
 const ENUM_OBJECT_PREFIX = "@enumobj:";
 
 export function emit(input: EmitInput): EmitOutput {
-  const allClasses: ClassDecl[] = [];
-  const allEnums: EnumDecl[] = [];
-  const warnings: string[] = [];
+  const allClasses: Array<ClassDecl> = [];
+  const allEnums: Array<EnumDecl> = [];
+  const warnings: Array<string> = [];
 
   for (const f of input.perFile) {
-    for (const cls of f.result.classes) allClasses.push(cls);
-    for (const en of f.result.enums) allEnums.push(en);
     for (const cls of f.result.classes) {
-      for (const en of cls.enums) allEnums.push(en);
+      allClasses.push(cls);
+    }
+    for (const en of f.result.enums) {
+      allEnums.push(en);
+    }
+    for (const cls of f.result.classes) {
+      for (const en of cls.enums) {
+        allEnums.push(en);
+      }
     }
   }
 
   // enumOnlyFiles: クラス定義は捨て、enum 定義だけを収集する。
   for (const f of input.enumOnlyFiles ?? []) {
-    for (const en of f.result.enums) allEnums.push(en);
+    for (const en of f.result.enums) {
+      allEnums.push(en);
+    }
     for (const cls of f.result.classes) {
-      for (const en of cls.enums) allEnums.push(en);
+      for (const en of cls.enums) {
+        allEnums.push(en);
+      }
     }
   }
 
@@ -72,7 +82,7 @@ export function emit(input: EmitInput): EmitOutput {
 
   const inheritedMembers = computeInheritedMembers(dedupedClasses);
 
-  const pluginApiLines: string[] = [];
+  const pluginApiLines: Array<string> = [];
   pluginApiLines.push(HEADER);
   pluginApiLines.push("");
   if (dedupedEnums.length > 0) {
@@ -157,11 +167,17 @@ export function emit(input: EmitInput): EmitOutput {
   }
 
   // モデル化できなかった参照型に対する補助的な型エイリアス。
-  const auxiliary: string[] = [];
+  const auxiliary: Array<string> = [];
   for (const ref of [...referencedTypes].sort()) {
-    if (knownClasses.has(ref)) continue;
-    if (knownEnumNames.has(ref)) continue;
-    if (BUILTIN_TS_TYPES.has(ref)) continue;
+    if (knownClasses.has(ref)) {
+      continue;
+    }
+    if (knownEnumNames.has(ref)) {
+      continue;
+    }
+    if (BUILTIN_TS_TYPES.has(ref)) {
+      continue;
+    }
     if (Object.hasOwn(QT_TYPE_ALIASES, ref)) {
       auxiliary.push(`export type ${ref} = ${QT_TYPE_ALIASES[ref]};`);
       continue;
@@ -190,7 +206,7 @@ export function emit(input: EmitInput): EmitOutput {
   );
   pluginApiLines.push("");
 
-  const enumLines: string[] = [];
+  const enumLines: Array<string> = [];
   enumLines.push(HEADER);
   enumLines.push("");
   enumLines.push(
@@ -206,8 +222,10 @@ export function emit(input: EmitInput): EmitOutput {
   enumLines.push("type EnumValue<Tag extends string> = number & { readonly __enum: Tag };");
   enumLines.push("");
   for (const en of dedupedEnums) {
-    if (en.members.length === 0) continue;
-    const names: string[] = [];
+    if (en.members.length === 0) {
+      continue;
+    }
+    const names: Array<string> = [];
     for (const m of en.members) {
       if (m.value !== undefined && !Number.isFinite(Number(m.value))) {
         // 他メンバーへの参照や式（例: "BarLineType::NORMAL"）は数値として評価できないため
@@ -216,7 +234,9 @@ export function emit(input: EmitInput): EmitOutput {
       }
       names.push(m.name);
     }
-    if (names.length === 0) continue;
+    if (names.length === 0) {
+      continue;
+    }
     enumLines.push(`export type ${en.name}Name = ${names.map((n) => `"${n}"`).join(" | ")};`);
     enumLines.push(`export type ${en.name} = EnumValue<"${en.name}">;`);
     enumLines.push("");
@@ -232,10 +252,18 @@ export function emit(input: EmitInput): EmitOutput {
 function collectReferenced(tsType: string, into: Set<string>): void {
   for (const id of tsType.matchAll(/[A-Za-z_]\w*/g)) {
     const name = id[0];
-    if (!name) continue;
-    if (BUILTIN_TS_TYPES.has(name)) continue;
-    if (name === "Omit" || name === "Record") continue;
-    if (/^[A-Z]/.test(name)) into.add(name);
+    if (!name) {
+      continue;
+    }
+    if (BUILTIN_TS_TYPES.has(name)) {
+      continue;
+    }
+    if (name === "Omit" || name === "Record") {
+      continue;
+    }
+    if (/^[A-Z]/.test(name)) {
+      into.add(name);
+    }
   }
 }
 
@@ -243,36 +271,50 @@ interface InheritedSet {
   properties: Set<string>;
 }
 
-function computeInheritedMembers(classes: ClassDecl[]): Map<string, InheritedSet> {
+function computeInheritedMembers(classes: Array<ClassDecl>): Map<string, InheritedSet> {
   const byName = new Map<string, ClassDecl>();
-  for (const c of classes) byName.set(c.name, c);
+  for (const c of classes) {
+    byName.set(c.name, c);
+  }
 
   const cache = new Map<string, InheritedSet>();
   function visit(name: string, stack: Set<string>): InheritedSet {
     const existing = cache.get(name);
-    if (existing) return existing;
-    if (stack.has(name)) return { properties: new Set() };
+    if (existing) {
+      return existing;
+    }
+    if (stack.has(name)) {
+      return { properties: new Set() };
+    }
     const cls = byName.get(name);
-    if (!cls) return { properties: new Set() };
+    if (!cls) {
+      return { properties: new Set() };
+    }
     const result: InheritedSet = { properties: new Set() };
     if (cls.baseClass && byName.has(cls.baseClass)) {
       stack.add(name);
       const base = byName.get(cls.baseClass);
       if (base) {
         const baseInherited = visit(cls.baseClass, stack);
-        for (const p of baseInherited.properties) result.properties.add(p);
-        for (const p of base.properties) result.properties.add(p.name);
+        for (const p of baseInherited.properties) {
+          result.properties.add(p);
+        }
+        for (const p of base.properties) {
+          result.properties.add(p.name);
+        }
       }
       stack.delete(name);
     }
     cache.set(name, result);
     return result;
   }
-  for (const c of classes) visit(c.name, new Set());
+  for (const c of classes) {
+    visit(c.name, new Set());
+  }
   return cache;
 }
 
-function dedupeClasses(classes: ClassDecl[]): ClassDecl[] {
+function dedupeClasses(classes: Array<ClassDecl>): Array<ClassDecl> {
   const seen = new Map<string, ClassDecl>();
   for (const c of classes) {
     const existing = seen.get(c.name);
@@ -297,19 +339,23 @@ function mergeClass(a: ClassDecl, b: ClassDecl): ClassDecl {
   };
 }
 
-function dedupeEnums(enums: EnumDecl[]): EnumDecl[] {
+function dedupeEnums(enums: Array<EnumDecl>): Array<EnumDecl> {
   const seen = new Map<string, EnumDecl>();
   for (const e of enums) {
-    if (!seen.has(e.name)) seen.set(e.name, e);
+    if (!seen.has(e.name)) {
+      seen.set(e.name, e);
+    }
   }
   return [...seen.values()];
 }
 
-function dedupeBy<T>(arr: T[], key: (t: T) => string): T[] {
+function dedupeBy<T>(arr: Array<T>, key: (t: T) => string): Array<T> {
   const seen = new Map<string, T>();
   for (const item of arr) {
     const k = key(item);
-    if (!seen.has(k)) seen.set(k, item);
+    if (!seen.has(k)) {
+      seen.set(k, item);
+    }
   }
   return [...seen.values()];
 }

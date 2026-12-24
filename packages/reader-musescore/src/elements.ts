@@ -40,7 +40,7 @@ export function dynamicText(raw: string): string {
   return raw.replace(SMUFL_NAME_RE, (name) => SMUFL_DYNAMIC[name] ?? name);
 }
 
-export function notesOf(chord: Chord): Note[] {
+export function notesOf(chord: Chord): Array<Note> {
   return (chord.notes ?? []).map((note) => ({
     pitch: typeof note.pitch === "number" ? note.pitch : null,
     tpc: note.tpc,
@@ -53,8 +53,9 @@ export function notesOf(chord: Chord): Note[] {
 export function tiePitches(tie: Tie): { startPitch: number | null; endPitch: number | null } {
   const start = tie.startNote?.pitch;
   const end = tie.endNote?.pitch;
-  if (typeof start !== "number" || typeof end !== "number")
+  if (typeof start !== "number" || typeof end !== "number") {
     return { startPitch: null, endPitch: null };
+  }
   return { startPitch: start, endPitch: end };
 }
 

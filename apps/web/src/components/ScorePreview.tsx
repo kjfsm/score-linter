@@ -23,22 +23,30 @@ export function ScorePreview({ name, xml }: ScorePreviewProps) {
     // checker 内 catch 禁止のルールとは無関係。
     async function run() {
       const container = containerRef.current;
-      if (!container) return;
+      if (!container) {
+        return;
+      }
       try {
         const { OpenSheetMusicDisplay } = await import("opensheetmusicdisplay");
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         container.replaceChildren();
         const osmd = new OpenSheetMusicDisplay(container, {
           autoResize: false,
           backend: "svg",
         });
         await osmd.load(xml);
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         osmd.render();
         setStatus("ready");
-      } catch (err) {
-        if (cancelled) return;
-        setError(err instanceof Error ? err.message : String(err));
+      } catch (error_) {
+        if (cancelled) {
+          return;
+        }
+        setError(error_ instanceof Error ? error_.message : String(error_));
         setStatus("error");
       }
     }

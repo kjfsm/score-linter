@@ -42,7 +42,9 @@ function memoizeByKey<K, T>(build: (score: Score, key: K) => T): (score: Score, 
 
 const partById = memoize((score) => {
   const map = new Map<string, Part>();
-  for (const part of score.parts) map.set(part.id, part);
+  for (const part of score.parts) {
+    map.set(part.id, part);
+  }
   return map;
 });
 
@@ -53,7 +55,7 @@ export function partOfStaff(score: Score, staff: number): Part | null {
 
 /** `startOf` 昇順の items のうち、`startOf(item) <= tick` を満たす最後の添字。無ければ -1。 */
 function lastIndexStartingBy<T>(
-  items: readonly T[],
+  items: ReadonlyArray<T>,
   startOf: (item: T) => number,
   tick: number,
 ): number {
@@ -82,21 +84,28 @@ export function measureBySerial(score: Score, serial: number): Measure | null {
 }
 
 /** 譜表のすべての和音。声部の順、声部の中は tick 昇順。 */
-export const chordsOnStaff = memoizeByKey((score: Score, staff: number): Chord[] => {
-  const out: Chord[] = [];
+export const chordsOnStaff = memoizeByKey((score: Score, staff: number): Array<Chord> => {
+  const out: Array<Chord> = [];
   for (const voice of score.staves[staff]?.voices ?? []) {
-    for (const event of voice.events) if (event.type === "chord") out.push(event);
+    for (const event of voice.events) {
+      if (event.type === "chord") {
+        out.push(event);
+      }
+    }
   }
   return out;
 });
 
 const eventsByMeasure = memoizeByKey((score: Score, key: string) => {
   const [staff, voice] = key.split(":").map(Number) as [number, number];
-  const map = new Map<number, VoiceEvent[]>();
+  const map = new Map<number, Array<VoiceEvent>>();
   for (const event of score.staves[staff]?.voices[voice]?.events ?? []) {
     const list = map.get(event.measure);
-    if (list) list.push(event);
-    else map.set(event.measure, [event]);
+    if (list) {
+      list.push(event);
+    } else {
+      map.set(event.measure, [event]);
+    }
   }
   return map;
 });
@@ -107,12 +116,12 @@ export function voiceEventsIn(
   staff: number,
   voice: number,
   measure: number,
-): readonly VoiceEvent[] {
+): ReadonlyArray<VoiceEvent> {
   return eventsByMeasure(score, `${staff}:${voice}`).get(measure) ?? [];
 }
 
 const chordsByMeasure = memoizeByKey((score: Score, key: string) => {
-  const map = new Map<number, Chord[]>();
+  const map = new Map<number, Array<Chord>>();
   for (const [measure, events] of eventsByMeasure(score, key)) {
     map.set(
       measure,
@@ -127,7 +136,7 @@ export function chordsIn(
   staff: number,
   voice: number,
   measure: number,
-): readonly Chord[] {
+): ReadonlyArray<Chord> {
   return chordsByMeasure(score, `${staff}:${voice}`).get(measure) ?? [];
 }
 
@@ -180,7 +189,9 @@ export const firstEventTick = memoizeByKey((score: Score, staff: number): number
   let first: number | null = null;
   for (const voice of score.staves[staff]?.voices ?? []) {
     const head = voice.events[0];
-    if (head && (first === null || head.tick < first)) first = head.tick;
+    if (head && (first === null || head.tick < first)) {
+      first = head.tick;
+    }
   }
   return first;
 });
@@ -188,7 +199,11 @@ export const firstEventTick = memoizeByKey((score: Score, staff: number): number
 function ticksOf(score: Score, staff: number, type: VoiceEvent["type"]): Set<number> {
   const ticks = new Set<number>();
   for (const voice of score.staves[staff]?.voices ?? []) {
-    for (const event of voice.events) if (event.type === type) ticks.add(event.tick);
+    for (const event of voice.events) {
+      if (event.type === type) {
+        ticks.add(event.tick);
+      }
+    }
   }
   return ticks;
 }
@@ -207,12 +222,20 @@ export const lastTick = memoize((score: Score): number => {
   for (const staff of score.staves) {
     for (const voice of staff.voices) {
       const tail = voice.events[voice.events.length - 1];
-      if (tail && tail.tick > last) last = tail.tick;
+      if (tail && tail.tick > last) {
+        last = tail.tick;
+      }
     }
     const bar = staff.barlines[staff.barlines.length - 1];
-    if (bar && bar.tick > last) last = bar.tick;
+    if (bar && bar.tick > last) {
+      last = bar.tick;
+    }
   }
-  for (const a of score.annotations) if (a.tick > last) last = a.tick;
+  for (const a of score.annotations) {
+    if (a.tick > last) {
+      last = a.tick;
+    }
+  }
   return last;
 });
 
@@ -222,15 +245,17 @@ export const lastEventMeasure = memoize((score: Score): number => {
   for (const staff of score.staves) {
     for (const voice of staff.voices) {
       const tail = voice.events[voice.events.length - 1];
-      if (tail && tail.measure > last) last = tail.measure;
+      if (tail && tail.measure > last) {
+        last = tail.measure;
+      }
     }
   }
   return last;
 });
 
 const annotationsByStaff = memoize((score: Score) => {
-  const own = score.staves.map((): Annotation[] => []);
-  const affecting = score.staves.map((): Annotation[] => []);
+  const own = score.staves.map((): Array<Annotation> => []);
+  const affecting = score.staves.map((): Array<Annotation> => []);
   for (const a of score.annotations) {
     const scope = a.scope;
     if (scope.type === "staff") {
@@ -242,28 +267,32 @@ const annotationsByStaff = memoize((score: Score) => {
         affecting[staff]?.push(a);
       }
     } else {
-      for (const list of affecting) list.push(a);
+      for (const list of affecting) {
+        list.push(a);
+      }
     }
   }
   return { own, affecting };
 });
 
 /** 譜表に付いた注記（その譜表のパートに付いたものを含む）。読み込み順。 */
-export function annotationsOn(score: Score, staff: number): readonly Annotation[] {
+export function annotationsOn(score: Score, staff: number): ReadonlyArray<Annotation> {
   return annotationsByStaff(score).own[staff] ?? [];
 }
 
 /** 譜表に効く注記。{@link annotationsOn} に楽譜全体に付いた注記を加える。読み込み順。 */
-export function annotationsAffecting(score: Score, staff: number): readonly Annotation[] {
+export function annotationsAffecting(score: Score, staff: number): ReadonlyArray<Annotation> {
   return annotationsByStaff(score).affecting[staff] ?? [];
 }
 
 function groupByStaff<S extends { staff: number; startTick: number }>(
   score: Score,
-  spans: readonly S[],
-): S[][] {
-  const out = score.staves.map((): S[] => []);
-  for (const span of spans) out[span.staff]?.push(span);
+  spans: ReadonlyArray<S>,
+): Array<Array<S>> {
+  const out = score.staves.map((): Array<S> => []);
+  for (const span of spans) {
+    out[span.staff]?.push(span);
+  }
   return out.map((list) => stableSortBy(list, (a, b) => a.startTick - b.startTick));
 }
 
@@ -272,17 +301,17 @@ const tiesByStaff = memoize((score: Score) => groupByStaff(score, score.ties));
 const hairpinsByStaff = memoize((score: Score) => groupByStaff(score, score.hairpins));
 
 /** startTick 昇順。 */
-export function slursOn(score: Score, staff: number): readonly Slur[] {
+export function slursOn(score: Score, staff: number): ReadonlyArray<Slur> {
   return slursByStaff(score)[staff] ?? [];
 }
 
 /** startTick 昇順。 */
-export function tiesOn(score: Score, staff: number): readonly Tie[] {
+export function tiesOn(score: Score, staff: number): ReadonlyArray<Tie> {
   return tiesByStaff(score)[staff] ?? [];
 }
 
 /** startTick 昇順。 */
-export function hairpinsOn(score: Score, staff: number): readonly Hairpin[] {
+export function hairpinsOn(score: Score, staff: number): ReadonlyArray<Hairpin> {
   return hairpinsByStaff(score)[staff] ?? [];
 }
 
@@ -293,13 +322,15 @@ export function hairpinsOn(score: Score, staff: number): readonly Hairpin[] {
  * 覆うものが見つかればそこで止まるが、見つからなければ先頭まで戻る（最悪で全件）。
  */
 export function spanCovers(
-  spans: readonly { voice: number; startTick: number; endTick: number }[],
+  spans: ReadonlyArray<{ voice: number; startTick: number; endTick: number }>,
   voice: number,
   tick: number,
 ): boolean {
   for (let i = lastIndexStartingBy(spans, (s) => s.startTick, tick); i >= 0; i--) {
     const s = spans[i]!;
-    if (s.voice === voice && tick < s.endTick) return true;
+    if (s.voice === voice && tick < s.endTick) {
+      return true;
+    }
   }
   return false;
 }

@@ -14,13 +14,13 @@ export interface RawRuleOption {
 export type FailOn = Severity | "none";
 
 export interface CliOptions {
-  files: string[];
+  files: Array<string>;
   format: OutputFormat;
   dumpScore: boolean;
-  disabledRules: string[];
-  onlyRules: string[];
+  disabledRules: Array<string>;
+  onlyRules: Array<string>;
   /** ルール個別のオプション指定（出現順。同じキーは後勝ち） */
-  ruleOptions: RawRuleOption[];
+  ruleOptions: Array<RawRuleOption>;
   failOn: FailOn;
   preset: Preset;
   color: boolean;
@@ -31,9 +31,9 @@ export interface CliOptions {
 
 export class UsageError extends Error {}
 
-const FORMATS: OutputFormat[] = ["pretty", "json", "github", "markdown", "csv"];
-const FAIL_ON: FailOn[] = ["error", "warning", "info", "none"];
-const PRESETS: Preset[] = ["recommended", "all"];
+const FORMATS: Array<OutputFormat> = ["pretty", "json", "github", "markdown", "csv"];
+const FAIL_ON: Array<FailOn> = ["error", "warning", "info", "none"];
+const PRESETS: Array<Preset> = ["recommended", "all"];
 
 const DEFAULTS: CliOptions = {
   files: [],
@@ -57,8 +57,8 @@ function requireValue(flag: string, value: string | undefined): string {
   return value;
 }
 
-function oneOf<T extends string>(flag: string, value: string, allowed: T[]): T {
-  if (!(allowed as string[]).includes(value)) {
+function oneOf<T extends string>(flag: string, value: string, allowed: Array<T>): T {
+  if (!(allowed as Array<string>).includes(value)) {
     throw new UsageError(
       `${flag} に指定できるのは ${allowed.join(" / ")} です（指定値: ${value}）`,
     );
@@ -90,7 +90,7 @@ function parseRuleOptionArg(flag: string, payload: string): RawRuleOption {
  * 引数を解析する。`--flag=value` 形式のみ受け付け、`--flag value` は受け付けない
  * （ファイル名との区別が曖昧になるため）。
  */
-export function parseArgs(argv: string[]): CliOptions {
+export function parseArgs(argv: Array<string>): CliOptions {
   const options: CliOptions = {
     ...DEFAULTS,
     files: [],
@@ -164,14 +164,20 @@ export function parseArgs(argv: string[]): CliOptions {
 
 export function resolveEnabledRules(
   options: Pick<CliOptions, "disabledRules" | "onlyRules">,
-  allRuleIds: string[],
+  allRuleIds: Array<string>,
 ): Record<string, boolean> {
   const enabled: Record<string, boolean> = {};
   if (options.onlyRules.length > 0) {
-    for (const id of allRuleIds) enabled[id] = false;
-    for (const id of options.onlyRules) enabled[id] = true;
+    for (const id of allRuleIds) {
+      enabled[id] = false;
+    }
+    for (const id of options.onlyRules) {
+      enabled[id] = true;
+    }
   }
-  for (const id of options.disabledRules) enabled[id] = false;
+  for (const id of options.disabledRules) {
+    enabled[id] = false;
+  }
   return enabled;
 }
 
@@ -181,7 +187,7 @@ export function resolveEnabledRules(
  */
 export function resolveRuleOptions(
   options: Pick<CliOptions, "ruleOptions">,
-  rules: readonly Rule[],
+  rules: ReadonlyArray<Rule>,
 ): Record<string, Record<string, OptionValue>> {
   const byId = new Map(rules.map((r) => [r.id, r]));
   const out: Record<string, Record<string, OptionValue>> = {};
@@ -205,9 +211,13 @@ export function resolveRuleOptions(
       );
     }
     const parsed = parseOptionText(key, spec, value);
-    if (!parsed.ok) throw new UsageError(`--rule-option=${ruleId}.${key}: ${parsed.error}`);
+    if (!parsed.ok) {
+      throw new UsageError(`--rule-option=${ruleId}.${key}: ${parsed.error}`);
+    }
 
-    if (!out[ruleId]) out[ruleId] = {};
+    if (!out[ruleId]) {
+      out[ruleId] = {};
+    }
     out[ruleId][key] = parsed.value;
   }
 
@@ -216,7 +226,7 @@ export function resolveRuleOptions(
 
 export function assertKnownRules(
   options: Pick<CliOptions, "disabledRules" | "onlyRules">,
-  allRuleIds: string[],
+  allRuleIds: Array<string>,
 ): void {
   const known = new Set(allRuleIds);
   for (const id of [...options.onlyRules, ...options.disabledRules]) {

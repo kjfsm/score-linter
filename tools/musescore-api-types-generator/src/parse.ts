@@ -217,7 +217,7 @@ export interface MethodParam {
 export interface MethodDecl {
   name: string;
   cppType: string;
-  params: MethodParam[];
+  params: Array<MethodParam>;
 }
 
 export interface EnumMember {
@@ -227,32 +227,34 @@ export interface EnumMember {
 
 export interface EnumDecl {
   name: string;
-  members: EnumMember[];
+  members: Array<EnumMember>;
 }
 
 export interface ClassDecl {
   name: string;
   baseClass: string | null;
-  properties: PropertyDecl[];
-  methods: MethodDecl[];
-  enums: EnumDecl[];
+  properties: Array<PropertyDecl>;
+  methods: Array<MethodDecl>;
+  enums: Array<EnumDecl>;
 }
 
 export interface ParseResult {
-  classes: ClassDecl[];
-  enums: EnumDecl[];
+  classes: Array<ClassDecl>;
+  enums: Array<EnumDecl>;
 }
 
 export function parseHeader(source: string): ParseResult {
   const stripped = stripCommentsAndStrings(source);
-  const classes: ClassDecl[] = [];
-  const topLevelEnums: EnumDecl[] = [];
+  const classes: Array<ClassDecl> = [];
+  const topLevelEnums: Array<EnumDecl> = [];
 
   const classRe =
     /\bclass\s+([A-Z]\w*)(?:\s*:\s*(?:public|protected|private)\s+([\w:]+(?:<[^>]+>)?)[^{]*)?\s*\{/g;
   while (true) {
     const m = classRe.exec(stripped);
-    if (m === null) break;
+    if (m === null) {
+      break;
+    }
     if (precededByEnum(stripped, m.index)) {
       classRe.lastIndex = m.index + m[0].length;
       continue;
@@ -261,7 +263,9 @@ export function parseHeader(source: string): ParseResult {
     const rawBase = m[2] ?? null;
     const bodyStart = m.index + m[0].length;
     const bodyEnd = findMatchingBrace(stripped, bodyStart - 1);
-    if (bodyEnd < 0) continue;
+    if (bodyEnd < 0) {
+      continue;
+    }
     const body = stripped.slice(bodyStart, bodyEnd);
     const baseClass = rawBase ? simplifyTypeText(rawBase) : null;
     classes.push({
@@ -279,13 +283,19 @@ export function parseHeader(source: string): ParseResult {
   const enumRe = /\benum(?:\s+class)?\s+(\w+)\s*(?::\s*[\w\s]+?)?\s*\{/g;
   while (true) {
     const m = enumRe.exec(stripped);
-    if (m === null) break;
+    if (m === null) {
+      break;
+    }
     const start = m.index;
-    if (isInsideAnyClass(start, classes, stripped)) continue;
+    if (isInsideAnyClass(start, classes, stripped)) {
+      continue;
+    }
     const enName = m[1] ?? "";
     const bodyStart = m.index + m[0].length;
     const bodyEnd = findMatchingBrace(stripped, bodyStart - 1);
-    if (bodyEnd < 0) continue;
+    if (bodyEnd < 0) {
+      continue;
+    }
     const body = stripped.slice(bodyStart, bodyEnd);
     topLevelEnums.push({ name: enName, members: parseEnumBody(body) });
   }
@@ -293,12 +303,14 @@ export function parseHeader(source: string): ParseResult {
   return { classes, enums: topLevelEnums };
 }
 
-function isInsideAnyClass(offset: number, _classes: ClassDecl[], source: string): boolean {
+function isInsideAnyClass(offset: number, _classes: Array<ClassDecl>, source: string): boolean {
   const re =
     /\bclass\s+([A-Z]\w*)(?:\s*:\s*(?:public|protected|private)\s+[\w:]+(?:<[^>]+>)?[^{]*)?\s*\{/g;
   while (true) {
     const m = re.exec(source);
-    if (m === null) break;
+    if (m === null) {
+      break;
+    }
     if (precededByEnum(source, m.index)) {
       re.lastIndex = m.index + m[0].length;
       continue;
@@ -306,8 +318,12 @@ function isInsideAnyClass(offset: number, _classes: ClassDecl[], source: string)
     const start = m.index;
     const bodyStart = start + m[0].length;
     const bodyEnd = findMatchingBrace(source, bodyStart - 1);
-    if (bodyEnd < 0) continue;
-    if (offset > bodyStart && offset < bodyEnd) return true;
+    if (bodyEnd < 0) {
+      continue;
+    }
+    if (offset > bodyStart && offset < bodyEnd) {
+      return true;
+    }
     re.lastIndex = bodyEnd;
   }
   return false;
@@ -315,20 +331,29 @@ function isInsideAnyClass(offset: number, _classes: ClassDecl[], source: string)
 
 function precededByEnum(s: string, classKeywordIdx: number): boolean {
   let i = classKeywordIdx - 1;
-  while (i >= 0 && /\s/.test(s[i] ?? "")) i--;
-  if (i < 3) return false;
+  while (i >= 0 && /\s/.test(s[i] ?? "")) {
+    i--;
+  }
+  if (i < 3) {
+    return false;
+  }
   return s.slice(i - 3, i + 1) === "enum";
 }
 
 function findMatchingBrace(s: string, openIdx: number): number {
-  if (s[openIdx] !== "{") return -1;
+  if (s[openIdx] !== "{") {
+    return -1;
+  }
   let depth = 0;
   for (let i = openIdx; i < s.length; i++) {
     const ch = s[i];
-    if (ch === "{") depth++;
-    else if (ch === "}") {
+    if (ch === "{") {
+      depth++;
+    } else if (ch === "}") {
       depth--;
-      if (depth === 0) return i;
+      if (depth === 0) {
+        return i;
+      }
     }
   }
   return -1;
@@ -340,23 +365,31 @@ const API_PROPERTY_ENUM_ALIASES: Readonly<Record<string, string>> = {
   Direction: "DirectionV",
 };
 
-function extractQProperties(body: string): PropertyDecl[] {
-  const out: PropertyDecl[] = [];
+function extractQProperties(body: string): Array<PropertyDecl> {
+  const out: Array<PropertyDecl> = [];
 
   // 標準の Q_PROPERTY(type name READ getter [WRITE setter] ...)
   for (const m of body.matchAll(/\bQ_PROPERTY\s*\(([\s\S]*?)\)/g)) {
     const inner = m[1] ?? "";
     const tokens = tokenizePropertyArgs(inner);
-    if (tokens.length < 2) continue;
-    const readIdx = tokens.findIndex((t) => t === "READ");
-    if (readIdx < 1) continue;
+    if (tokens.length < 2) {
+      continue;
+    }
+    const readIdx = tokens.indexOf("READ");
+    if (readIdx < 1) {
+      continue;
+    }
     const name = tokens[readIdx - 1];
-    if (!name) continue;
+    if (!name) {
+      continue;
+    }
     const rawType = tokens
       .slice(0, readIdx - 1)
       .join(" ")
       .trim();
-    if (!rawType) continue;
+    if (!rawType) {
+      continue;
+    }
     const cppType = rawType === "int" ? (KNOWN_Q_PROP_INT_ENUM_TYPES[name] ?? rawType) : rawType;
     const writeIdx = tokens.indexOf("WRITE");
     out.push({ name, cppType, readOnly: writeIdx < 0 });
@@ -369,7 +402,9 @@ function extractQProperties(body: string): PropertyDecl[] {
     const rawType = (m[1] ?? "").trim();
     const name = (m[2] ?? "").trim();
     const cppType = rawType === "int" ? (KNOWN_INT_PROP_ENUM_TYPES[name] ?? rawType) : rawType;
-    if (name && cppType) out.push({ name, cppType, readOnly: true });
+    if (name && cppType) {
+      out.push({ name, cppType, readOnly: true });
+    }
   }
 
   // API_PROPERTY_T(type, name, KEY)
@@ -377,13 +412,17 @@ function extractQProperties(body: string): PropertyDecl[] {
     const rawType = (m[1] ?? "").trim();
     const name = (m[2] ?? "").trim();
     const cppType = rawType === "int" ? (KNOWN_INT_PROP_ENUM_TYPES[name] ?? rawType) : rawType;
-    if (name && cppType) out.push({ name, cppType, readOnly: false });
+    if (name && cppType) {
+      out.push({ name, cppType, readOnly: false });
+    }
   }
 
   // API_PROPERTY_READ_ONLY(name, KEY) — 型なし版は KNOWN_VARIANT_PROP_TYPES で解決
   for (const m of body.matchAll(/\bAPI_PROPERTY_READ_ONLY\s*\(\s*(\w+)\s*,\s*\w+\s*\)/g)) {
     const name = (m[1] ?? "").trim();
-    if (!name) continue;
+    if (!name) {
+      continue;
+    }
     const cppType = KNOWN_VARIANT_PROP_TYPES[name] ?? "QVariant";
     out.push({ name, cppType, readOnly: true });
   }
@@ -391,7 +430,9 @@ function extractQProperties(body: string): PropertyDecl[] {
   // API_PROPERTY(name, KEY) — 型なし版
   for (const m of body.matchAll(/\bAPI_PROPERTY\s*\(\s*(\w+)\s*,\s*\w+\s*\)/g)) {
     const name = (m[1] ?? "").trim();
-    if (!name) continue;
+    if (!name) {
+      continue;
+    }
     const cppType = KNOWN_VARIANT_PROP_TYPES[name] ?? "QVariant";
     out.push({ name, cppType, readOnly: false });
   }
@@ -403,7 +444,9 @@ function extractQProperties(body: string): PropertyDecl[] {
   )) {
     const rawEnum = (m[1] ?? "").replace(/^.*::/, "").trim();
     const name = (m[2] ?? "").trim();
-    if (!name || !rawEnum) continue;
+    if (!name || !rawEnum) {
+      continue;
+    }
     const cppType = API_PROPERTY_ENUM_ALIASES[rawEnum] ?? rawEnum;
     out.push({ name, cppType, readOnly: false });
   }
@@ -415,7 +458,9 @@ function extractQProperties(body: string): PropertyDecl[] {
   for (const m of body.matchAll(/\bDECLARE_API_ENUM2?\s*\(\s*(\w+)\s*,\s*\w+\s*,\s*([\w:]+)/g)) {
     const name = (m[1] ?? "").trim();
     const rawEnum = (m[2] ?? "").replace(/^.*::/, "").trim();
-    if (!name || !rawEnum) continue;
+    if (!name || !rawEnum) {
+      continue;
+    }
     const enumName = API_PROPERTY_ENUM_ALIASES[rawEnum] ?? rawEnum;
     out.push({ name, cppType: `@enumobj:${enumName}`, readOnly: true });
   }
@@ -423,19 +468,25 @@ function extractQProperties(body: string): PropertyDecl[] {
   return out;
 }
 
-function extractInvokableMethods(body: string): MethodDecl[] {
-  const out: MethodDecl[] = [];
+function extractInvokableMethods(body: string): Array<MethodDecl> {
+  const out: Array<MethodDecl> = [];
   const marker = /\bQ_INVOKABLE\b/g;
   while (true) {
     const m = marker.exec(body);
-    if (m === null) break;
+    if (m === null) {
+      break;
+    }
     const sigStart = m.index + m[0].length;
     const end = findDeclarationEnd(body, sigStart);
-    if (end < 0) continue;
+    if (end < 0) {
+      continue;
+    }
     const sig = body.slice(sigStart, end).trim();
     marker.lastIndex = end + 1;
     const parsed = parseMethodSignature(sig);
-    if (parsed) out.push(parsed);
+    if (parsed) {
+      out.push(parsed);
+    }
   }
   return out;
 }
@@ -446,64 +497,86 @@ function findDeclarationEnd(s: string, from: number): number {
   let depth = 0;
   for (let i = from; i < s.length; i++) {
     const ch = s[i];
-    if (ch === "(" || ch === "<") depth++;
-    else if (ch === ")" || ch === ">") depth--;
-    else if (depth === 0 && (ch === ";" || ch === "{")) return i;
+    if (ch === "(" || ch === "<") {
+      depth++;
+    } else if (ch === ")" || ch === ">") {
+      depth--;
+    } else if (depth === 0 && (ch === ";" || ch === "{")) {
+      return i;
+    }
   }
   return -1;
 }
 
 function parseMethodSignature(sig: string): MethodDecl | null {
   const m = /^([\s\S]+?)\s+(\w+)\s*\(([\s\S]*)\)\s*(?:const)?\s*$/.exec(sig);
-  if (!m) return null;
+  if (!m) {
+    return null;
+  }
   const cppType = (m[1] ?? "").trim();
   const name = m[2] ?? "";
   const paramsRaw = (m[3] ?? "").trim();
-  if (!cppType || !name) return null;
+  if (!cppType || !name) {
+    return null;
+  }
   return { name, cppType, params: parseParams(paramsRaw) };
 }
 
-function extractInlineEnums(body: string): EnumDecl[] {
-  const out: EnumDecl[] = [];
+function extractInlineEnums(body: string): Array<EnumDecl> {
+  const out: Array<EnumDecl> = [];
   const re = /\benum(?:\s+class)?\s+(\w+)\s*(?::\s*[\w\s]+?)?\s*\{/g;
   while (true) {
     const m = re.exec(body);
-    if (m === null) break;
+    if (m === null) {
+      break;
+    }
     const name = m[1] ?? "";
     const bodyStart = m.index + m[0].length;
     const bodyEnd = findMatchingBrace(body, bodyStart - 1);
-    if (bodyEnd < 0) continue;
+    if (bodyEnd < 0) {
+      continue;
+    }
     out.push({ name, members: parseEnumBody(body.slice(bodyStart, bodyEnd)) });
     re.lastIndex = bodyEnd;
   }
   return out;
 }
 
-function parseEnumBody(body: string): EnumMember[] {
-  const out: EnumMember[] = [];
+function parseEnumBody(body: string): Array<EnumMember> {
+  const out: Array<EnumMember> = [];
   for (const raw of body.split(",")) {
     const trimmed = raw.trim();
-    if (!trimmed) continue;
+    if (!trimmed) {
+      continue;
+    }
     const eq = trimmed.indexOf("=");
     if (eq < 0) {
       const name = /^[A-Za-z_]\w*/.exec(trimmed)?.[0];
-      if (name) out.push({ name });
+      if (name) {
+        out.push({ name });
+      }
     } else {
       const name = /^[A-Za-z_]\w*/.exec(trimmed.slice(0, eq))?.[0];
       const value = trimmed.slice(eq + 1).trim();
-      if (name) out.push({ name, value });
+      if (name) {
+        out.push({ name, value });
+      }
     }
   }
   return out;
 }
 
-function tokenizePropertyArgs(s: string): string[] {
-  const tokens: string[] = [];
+function tokenizePropertyArgs(s: string): Array<string> {
+  const tokens: Array<string> = [];
   let buf = "";
   let depth = 0;
   for (const ch of s) {
-    if (ch === "<" || ch === "(") depth++;
-    if (ch === ">" || ch === ")") depth--;
+    if (ch === "<" || ch === "(") {
+      depth++;
+    }
+    if (ch === ">" || ch === ")") {
+      depth--;
+    }
     if (/\s/.test(ch) && depth === 0) {
       if (buf) {
         tokens.push(buf);
@@ -513,18 +586,26 @@ function tokenizePropertyArgs(s: string): string[] {
       buf += ch;
     }
   }
-  if (buf) tokens.push(buf);
+  if (buf) {
+    tokens.push(buf);
+  }
   return tokens;
 }
 
-function parseParams(raw: string): MethodParam[] {
-  if (raw === "" || raw === "void") return [];
-  const parts: string[] = [];
+function parseParams(raw: string): Array<MethodParam> {
+  if (raw === "" || raw === "void") {
+    return [];
+  }
+  const parts: Array<string> = [];
   let depth = 0;
   let buf = "";
   for (const ch of raw) {
-    if (ch === "<" || ch === "(") depth++;
-    if (ch === ">" || ch === ")") depth--;
+    if (ch === "<" || ch === "(") {
+      depth++;
+    }
+    if (ch === ">" || ch === ")") {
+      depth--;
+    }
     if (ch === "," && depth === 0) {
       parts.push(buf.trim());
       buf = "";
@@ -532,9 +613,11 @@ function parseParams(raw: string): MethodParam[] {
       buf += ch;
     }
   }
-  if (buf.trim()) parts.push(buf.trim());
+  if (buf.trim()) {
+    parts.push(buf.trim());
+  }
 
-  const out: MethodParam[] = [];
+  const out: Array<MethodParam> = [];
   for (let i = 0; i < parts.length; i++) {
     const p = parts[i] ?? "";
     const cleaned = p.replace(/=.+$/, "").trim();

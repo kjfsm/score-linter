@@ -51,7 +51,7 @@ import { unaCorda } from "./unaCorda.ts";
  * 組み込みのルール。並びがそのまま実行順で、設定画面の並びにもなる。
  * 関連するペア（pizz./arco など）を隣り合わせてあるので、足すときは意味のある位置に入れる。
  */
-export const builtinRules: readonly Rule[] = [
+export const builtinRules: ReadonlyArray<Rule> = [
   pizzArco,
   sordino,
   soloTutti,

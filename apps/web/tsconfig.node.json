@@ -9,5 +9,11 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "tests/**/*", "e2e/**/*"]
+  "include": [
+    "cloudflare.config.ts",
+    "vite.config.ts",
+    "playwright.config.ts",
+    "tests/**/*",
+    "e2e/**/*"
+  ]
 }

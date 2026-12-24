@@ -1,14 +1,14 @@
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
+import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite-plus";
+import { defineConfig, lazyPlugins } from "vite-plus";
 
-const dir = path.dirname(fileURLToPath(import.meta.url));
+const dir = import.meta.dirname;
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: lazyPlugins(() => [react(), tailwindcss(), cloudflare()]),
   resolve: {
     alias: {
       "@": path.join(dir, "src"),

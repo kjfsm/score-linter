@@ -1,9 +1,5 @@
-import {
-  type FileResult,
-  formatCsv,
-  formatMarkdown,
-  type ReportedIssue,
-} from "@score-linter/lint-app";
+import { formatCsv, formatMarkdown } from "@score-linter/lint-app";
+import type { FileResult, ReportedIssue } from "@score-linter/lint-app";
 import type { Severity } from "@score-linter/linter";
 
 import type { LintedFile } from "./lint";
@@ -17,7 +13,7 @@ export interface Row {
   ruleId: string;
 }
 
-export function toRows(issues: ReportedIssue[]): Row[] {
+export function toRows(issues: Array<ReportedIssue>): Array<Row> {
   return issues.map((issue, i) => ({
     // ruleId と位置だけでは、同じ小節の同じ種類の指摘が衝突する
     key: `${issue.ruleId}:${issue.staffIdx}:${issue.tick}:${i}`,
@@ -29,10 +25,12 @@ export function toRows(issues: ReportedIssue[]): Row[] {
   }));
 }
 
-export function summarize(results: Pick<LintedFile, "counts">[]): Record<Severity, number> {
+export function summarize(results: Array<Pick<LintedFile, "counts">>): Record<Severity, number> {
   const total: Record<Severity, number> = { error: 0, warning: 0, info: 0 };
   for (const { counts } of results) {
-    for (const severity of Object.keys(total) as Severity[]) total[severity] += counts[severity];
+    for (const severity of Object.keys(total) as Array<Severity>) {
+      total[severity] += counts[severity];
+    }
   }
   return total;
 }
@@ -40,10 +38,10 @@ export function summarize(results: Pick<LintedFile, "counts">[]): Record<Severit
 export type ExportFormat = "markdown" | "csv";
 
 export function exportResults(
-  results: Pick<LintedFile, "file" | "issues">[],
+  results: Array<Pick<LintedFile, "file" | "issues">>,
   format: ExportFormat,
 ): { text: string; mimeType: string; extension: string } {
-  const files: FileResult[] = results.map(({ file, issues }) => ({ file, issues }));
+  const files: Array<FileResult> = results.map(({ file, issues }) => ({ file, issues }));
   return format === "csv"
     ? // Excel が UTF-8 と判断できるよう BOM を付ける
       { text: `\uFEFF${formatCsv(files)}`, mimeType: "text/csv", extension: "csv" }

@@ -25,7 +25,7 @@ export interface Part {
   id: string;
   name: string;
   /** このパートに属する譜表の番号（{@link Staff.index}）。昇順。 */
-  staves: number[];
+  staves: Array<number>;
 }
 
 export interface Note {
@@ -48,8 +48,8 @@ interface VoiceEventBase {
 
 export interface Chord extends VoiceEventBase {
   type: "chord";
-  notes: Note[];
-  articulations: string[];
+  notes: Array<Note>;
+  articulations: Array<string>;
 }
 
 export interface Rest extends VoiceEventBase {
@@ -60,7 +60,7 @@ export type VoiceEvent = Chord | Rest;
 
 export interface Voice {
   /** tick 昇順。 */
-  events: VoiceEvent[];
+  events: Array<VoiceEvent>;
 }
 
 export type BarlineKind =
@@ -89,11 +89,11 @@ export interface Staff {
   index: number;
   partId: string;
   /** 添字が声部番号。音符も休符も無い声部は空の events を持つ。 */
-  voices: Voice[];
+  voices: Array<Voice>;
   /** tick 昇順。 */
-  barlines: Barline[];
+  barlines: Array<Barline>;
   /** 書かれている調号。システムの頭で繰り返し表示される分は含まない。tick 昇順。 */
-  keySignatures: KeySignature[];
+  keySignatures: Array<KeySignature>;
 }
 
 export interface Slur {
@@ -186,21 +186,21 @@ export interface Annotation {
   scope: AnnotationScope;
   /** 楽譜に書かれたままのテキスト。 */
   text: string;
-  directives: Directive[];
+  directives: Array<Directive>;
 }
 
 export interface Score {
-  parts: Part[];
+  parts: Array<Part>;
   /** 添字が {@link Staff.index}。 */
-  staves: Staff[];
+  staves: Array<Staff>;
   /** 添字 + 1 が {@link Measure.serial}。 */
-  measures: Measure[];
-  partGroups: PartGroup[];
+  measures: Array<Measure>;
+  partGroups: Array<PartGroup>;
   /** ソースから読んだ順。 */
-  annotations: Annotation[];
-  slurs: Slur[];
-  ties: Tie[];
-  hairpins: Hairpin[];
+  annotations: Array<Annotation>;
+  slurs: Array<Slur>;
+  ties: Array<Tie>;
+  hairpins: Array<Hairpin>;
 }
 
 /**

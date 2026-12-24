@@ -18,15 +18,21 @@ const restName = (ticks: number) => DURATION_NAMES[ticks]?.replace("音符", "�
  * 小節の半分（偶数拍子）を埋めるときだけ 1 つにまとめる。3 拍子の頭の 2 拍は 2 分休符も使われる。
  */
 function showsBeats(onset: number, ticks: number, meter: Meter): boolean {
-  if (ticks <= meter.beatUnit) return (onset % meter.beatUnit) + ticks <= meter.beatUnit;
-  if (onset === 0 && ticks === meter.ticks) return true;
-  if (meter.primary > 0) return (onset === 0 || onset === meter.primary) && ticks === meter.primary;
+  if (ticks <= meter.beatUnit) {
+    return (onset % meter.beatUnit) + ticks <= meter.beatUnit;
+  }
+  if (onset === 0 && ticks === meter.ticks) {
+    return true;
+  }
+  if (meter.primary > 0) {
+    return (onset === 0 || onset === meter.primary) && ticks === meter.primary;
+  }
   return onset === 0 && ticks === 2 * meter.beatUnit && meter.ticks === 3 * meter.beatUnit;
 }
 
 /** onset から ticks の休みを、拍の骨格を見せる休符の並びに割る。 */
-function restSplit(onset: number, ticks: number, meter: Meter): number[] {
-  const out: number[] = [];
+function restSplit(onset: number, ticks: number, meter: Meter): Array<number> {
+  const out: Array<number> = [];
   let cursor = onset;
   const end = onset + ticks;
   while (cursor < end) {
@@ -42,10 +48,14 @@ function restSplit(onset: number, ticks: number, meter: Meter): number[] {
 }
 
 /** まとめる単位。大きいものから見て、まとめられたら内側は見ない。 */
-function groupsOf(meter: Meter): [number, number][] {
-  const groups: [number, number][] = [[0, meter.ticks]];
-  if (meter.primary > 0) groups.push([0, meter.primary], [meter.primary, meter.ticks]);
-  for (let b = 0; b < meter.ticks; b += meter.beatUnit) groups.push([b, b + meter.beatUnit]);
+function groupsOf(meter: Meter): Array<[number, number]> {
+  const groups: Array<[number, number]> = [[0, meter.ticks]];
+  if (meter.primary > 0) {
+    groups.push([0, meter.primary], [meter.primary, meter.ticks]);
+  }
+  for (let b = 0; b < meter.ticks; b += meter.beatUnit) {
+    groups.push([b, b + meter.beatUnit]);
+  }
   return groups;
 }
 
@@ -59,19 +69,21 @@ const isTimedRest = (t: Timed): t is Timed & { event: Rest; ticks: number } =>
   t.event.type === "rest" && t.ticks !== null;
 
 function checkRests(
-  events: readonly VoiceEvent[],
+  events: ReadonlyArray<VoiceEvent>,
   meter: Meter,
   staff: number,
   report: (report: Report<"hidesBeat" | "hidesBeatSplit" | "mergeable">) => void,
 ): void {
-  const timed: Timed[] = events.map((event) => ({
+  const timed: Array<Timed> = events.map((event) => ({
     event,
     onset: event.tick - meter.startTick,
     ticks: noteValueTicks(event.duration, event.tuplet),
   }));
 
   for (const { event, onset, ticks } of timed) {
-    if (event.type !== "rest" || ticks === null || showsBeats(onset, ticks, meter)) continue;
+    if (event.type !== "rest" || ticks === null || showsBeats(onset, ticks, meter)) {
+      continue;
+    }
     const split = restSplit(onset, ticks, meter).map(restName);
     const splitLabel = split.every((n) => n !== null) ? split.join("+") : null;
     report({
@@ -86,15 +98,21 @@ function checkRests(
     });
   }
 
-  const merged: [number, number][] = [];
+  const merged: Array<[number, number]> = [];
   for (const [from, to] of groupsOf(meter)) {
-    if (merged.some(([f, t]) => f <= from && to <= t)) continue;
+    if (merged.some(([f, t]) => f <= from && to <= t)) {
+      continue;
+    }
     const inside = timed.filter(({ onset }) => onset >= from && onset < to);
     const rests = inside.filter(isTimedRest);
     const [first] = rests;
-    if (!first || rests.length < 2 || rests.length !== inside.length) continue;
+    if (!first || rests.length < 2 || rests.length !== inside.length) {
+      continue;
+    }
     const covered = rests.reduce((sum, r) => sum + r.ticks, 0);
-    if (first.onset !== from || from + covered !== to) continue;
+    if (first.onset !== from || from + covered !== to) {
+      continue;
+    }
     merged.push([from, to]);
     const name = to - from === meter.ticks ? "小節全体の休符" : (restName(to - from) ?? "休符");
     report({
@@ -164,7 +182,9 @@ export const restGrouping = defineRule({
       staff.voices.forEach((_, voice) => {
         for (const m of score.measures) {
           const meter = meters[m.serial];
-          if (!meter) continue;
+          if (!meter) {
+            continue;
+          }
           checkRests(
             voiceEventsIn(score, staff.index, voice, m.serial),
             meter,

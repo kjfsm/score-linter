@@ -11,7 +11,7 @@ export interface RuleInfo {
   category: RuleCategory;
   severity: Severity;
   tier: RuleTier;
-  options: OptionInfo[];
+  options: Array<OptionInfo>;
 }
 
 export function describeRule(rule: Rule): RuleInfo {
@@ -39,17 +39,17 @@ export const belongsToTopicGroup = (tier: RuleTier): boolean => tier !== "nurser
 export interface RuleGroup {
   category: RuleCategory;
   label: string;
-  rules: RuleInfo[];
+  rules: Array<RuleInfo>;
 }
 
 export interface RuleCatalog {
   /** 話題ごとの欄。`recommended` と `pedantic` のルールだけが入る。 */
-  groups: RuleGroup[];
+  groups: Array<RuleGroup>;
   /** 話題を問わず、`nursery` のルールをまとめた「試験中」の欄。 */
-  nursery: RuleInfo[];
+  nursery: Array<RuleInfo>;
 }
 
-const byCategoryThenSeverity = (infos: readonly RuleInfo[]): RuleInfo[] =>
+const byCategoryThenSeverity = (infos: ReadonlyArray<RuleInfo>): Array<RuleInfo> =>
   infos
     .map((r, i) => ({ r, i }))
     .sort(
@@ -65,7 +65,7 @@ const byCategoryThenSeverity = (infos: readonly RuleInfo[]): RuleInfo[] =>
  * 欄の中は severity の重い順、同じ severity の中はルールの並び（関連するペアが隣り合う）。
  * 推奨と細かい指摘で欄を分けないのは、同じ話題のルールを 1 か所にまとめておくため。
  */
-export function ruleCatalog(infos: readonly RuleInfo[]): RuleCatalog {
+export function ruleCatalog(infos: ReadonlyArray<RuleInfo>): RuleCatalog {
   const regular = byCategoryThenSeverity(infos.filter((r) => belongsToTopicGroup(r.tier)));
   const categories = [...new Set(regular.map((r) => r.category))];
   return {

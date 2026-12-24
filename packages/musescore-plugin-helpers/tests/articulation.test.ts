@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { getArticulationNames } from "../src/articulation.ts";
 
-const chordWith = (names: string[]) =>
+const chordWith = (names: Array<string>) =>
   ({
     articulations: names.map((name) => ({ subtypeName: () => name })),
   }) as unknown as Chord;

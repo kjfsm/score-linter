@@ -50,7 +50,7 @@ describe("問い合わせ", () => {
         { text: "Allegro" },
       ],
     });
-    const texts = (list: readonly { text: string }[]) => list.map((a) => a.text);
+    const texts = (list: ReadonlyArray<{ text: string }>) => list.map((a) => a.text);
     expect(texts(annotationsOn(score, 0))).toEqual(["pizz.", "arco"]);
     expect(texts(annotationsOn(score, 1))).toEqual(["arco"]);
     expect(texts(annotationsOn(score, 2))).toEqual([]);

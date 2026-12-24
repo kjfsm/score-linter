@@ -34,7 +34,9 @@ function ScorePreviewSection({ name, xml }: { name: string; xml: string }) {
     <details
       className="group rounded-lg border"
       onToggle={(e) => {
-        if (e.currentTarget.open) setHasOpened(true);
+        if (e.currentTarget.open) {
+          setHasOpened(true);
+        }
       }}
     >
       <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
@@ -48,8 +50,8 @@ function ScorePreviewSection({ name, xml }: { name: string; xml: string }) {
 }
 
 export interface ResultTableProps {
-  parsed: ParsedFile[];
-  results: LintedFile[];
+  parsed: Array<ParsedFile>;
+  results: Array<LintedFile>;
 }
 
 export function ResultTable({ parsed, results }: ResultTableProps) {

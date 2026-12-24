@@ -5,7 +5,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { beatCrossingTie } from "../src/rules/beatCrossingTie.ts";
 import { runRule } from "./helpers.ts";
 
-const run = (chords: ChordSpec[], measures: MeasureSpec[]) =>
+const run = (chords: Array<ChordSpec>, measures: Array<MeasureSpec>) =>
   runRule(beatCrossingTie, buildScore({ chords, measures }));
 
 const WHOLE = { numerator: 1, denominator: 1 };
