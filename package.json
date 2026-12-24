@@ -9,7 +9,7 @@
     "build:plugin": "pnpm --filter @score-linter/plugin build",
     "build:web": "pnpm --filter @score-linter/web build",
     "changeset": "changeset",
-    "deploy:web": "pnpm --filter @score-linter/web deploy",
+    "deploy:web": "pnpm --filter @score-linter/web run deploy",
     "dev": "vp test",
     "dev:web": "pnpm --filter @score-linter/web dev",
     "docs:check": "pnpm --filter @score-linter/rule-docs check",

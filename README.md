@@ -338,11 +338,20 @@ xvfb-run -a /path/to/squashfs-root/AppRun -o out.musicxml score.mscz
    ```
 
 2. **main にマージする**
-   - GitHub Actions がバージョン変更用の **「バージョンアップ」PR** を自動作成します。
+   - GitHub Actions がバージョン変更用の **「chore: Version Packages」PR** を自動作成します。
 
-3. **「バージョンアップ」PR をマージする**
+3. **「chore: Version Packages」PR をマージする**
    - `package.json` のバージョンが自動で更新され、検証ゲート（`pnpm verify`）を通したビルドから
      GitHub Release（zip 添付）が作成されます。zip にはビルド来歴の証明（`gh attestation verify <zip> -R kjfsm/score-linter`）が付きます。
+   - 続けて `release` ブランチがそのコミットへ進み、Workers Builds が Web 版を本番に出します。`main` へのマージだけでは本番は変わりません。
+
+Workers Builds（`musescore-linter-web`）の設定は次のとおりです。
+
+|                | 本番（`release`） | プレビュー（それ以外）    |
+| -------------- | ----------------- | ------------------------- |
+| Root directory | `/apps/web`       | `/apps/web`               |
+| Build command  | `pnpm run build`  | 空                        |
+| Deploy command | `pnpm run deploy` | `pnpm run deploy:preview` |
 
 ## パフォーマンスガイド
 

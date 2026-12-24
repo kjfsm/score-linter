@@ -1,5 +1,7 @@
 name: リリース
 
+# main への push で Version Packages PR を作り直し、その PR のマージで GitHub Release（zip 添付）を作って
+# release ブランチを HEAD へ進める。Workers Builds は release だけを Web 版の本番のブランチにしている。
 on:
   push:
     branches:
@@ -7,6 +9,8 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
+  # 待っている実行を新しい push で取り消さない。取り消されると、その版で release が進まない。
+  queue: max
 
 permissions:
   contents: write
@@ -18,6 +22,7 @@ jobs:
   release:
     name: リリース
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
@@ -57,14 +62,21 @@ jobs:
           python apps/plugin/qjs/smoke.py apps/plugin/dist/bundle.js apps/plugin/dist-qjs/mock.js
           pyside6-qmllint apps/plugin/ScoreLinter.qml apps/plugin/qml/*.qml
 
+      # Version Packages PR を App のトークンで作り、その PR で CI を起動させる。
+      # GITHUB_TOKEN で作った PR や push では、他のワークフローが起動しない。
+      - id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
       - name: Changeset アクションの実行
         id: changesets
-        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
-          pr-title: "バージョンアップ"
-          commit-message: "chore: バージョンアップ"
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ steps.app-token.outputs.token }}
+          pr-title: "chore: Version Packages"
+          commit-message: "chore: Version Packages"
 
       - name: ZIP のビルド来歴の証明
         if: steps.changesets.outputs.has-changesets == 'false'
@@ -91,5 +103,23 @@ jobs:
             exit 0
           fi
 
-          gh release create "${TAG}" "${ZIP}" "${LATEST_ZIP}" "${LEGACY_ZIP}" --title "${TAG}" --generate-notes
+          gh release create "${TAG}" "${ZIP}" "${LATEST_ZIP}" "${LEGACY_ZIP}" --target "${GITHUB_SHA}" --title "${TAG}" --generate-notes
           echo "リリース ${TAG} を作成しました。"
+
+      # HEAD に版のタグがあるとき（Version Packages PR のマージ）だけ進める。
+      # 上の手順の結果で決めないのは、Release を作ったあとに落ちて再実行すると「既に存在」になるため。
+      # force=false なので、release が HEAD の祖先でなければ GitHub が断って止まる。
+      # GITHUB_TOKEN での ref の更新はワークフローを起動しないが、Workers Builds の GitHub App には届く。
+      - name: release ブランチを進める
+        if: steps.changesets.outputs.has-changesets == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(git rev-parse HEAD)
+          tags=$(git ls-remote --tags origin | awk -v head="$head" '$1 == head { sub("refs/tags/", "", $2); sub(/\^\{\}$/, "", $2); print $2 }' | grep -E '^v[0-9]' || true)
+          if [ -n "$tags" ]; then
+            echo "リリース: $tags"
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/release" -f sha="$head" -F force=false --jq .object.sha
+          else
+            echo "HEAD にリリースのタグが無いので release は進めない"
+          fi
