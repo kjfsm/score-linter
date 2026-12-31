@@ -1,5 +1,11 @@
 # musescore-linter-plugin
 
+## 2.6.1
+
+### Patch Changes
+
+- [#197](https://github.com/kjfsm/score-linter/pull/197) [`d5a4dbe`](https://github.com/kjfsm/score-linter/commit/d5a4dbeb346f4d4e5e0a95472c72203efb3478be) Thanks [@kjfsm](https://github.com/kjfsm)! - 依存を更新しました。
+
 ## 2.6.0
 
 ### Minor Changes
