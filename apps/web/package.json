@@ -13,7 +13,7 @@
     "test:e2e": "playwright install chromium && playwright test"
   },
   "dependencies": {
-    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist": "^6.0.1",
     "@score-linter/lint-app": "workspace:*",
     "@score-linter/linter": "workspace:*",
     "@score-linter/reader-musicxml": "workspace:*",
@@ -21,7 +21,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.96.0",
-    "opensheetmusicdisplay": "~2.2.1",
+    "opensheetmusicdisplay": "~3.0.0",
     "radix-ui": "^1.9.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
