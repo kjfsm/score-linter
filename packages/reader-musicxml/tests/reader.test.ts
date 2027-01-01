@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import type { Annotation, Chord, Rest, Score } from "@score-linter/score-model";
+import type { AnnotationData, ChordData, RestData, ScoreData } from "@score-linter/score-model";
 import { TICKS_PER_QUARTER, tpcToAlter, tpcToName } from "@score-linter/score-model";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -12,24 +12,28 @@ const WHOLE = QUARTER * 4;
 
 const duet = readFileSync(join(__dirname, "fixtures", "duet.musicxml"), "utf8");
 
-function chordsOf(score: Score, staff?: number): Array<Chord> {
+function chordsOf(score: ScoreData, staff?: number): Array<ChordData> {
   return score.staves
     .filter((s) => staff === undefined || s.index === staff)
     .flatMap((s) => s.voices.flatMap((v) => v.events))
-    .filter((e): e is Chord => e.type === "chord")
+    .filter((e): e is ChordData => e.type === "chord")
     .sort((a, b) => a.tick - b.tick);
 }
 
-function restsOf(score: Score): Array<Rest> {
+function restsOf(score: ScoreData): Array<RestData> {
   return score.staves
     .flatMap((s) => s.voices.flatMap((v) => v.events))
-    .filter((e): e is Rest => e.type === "rest");
+    .filter((e): e is RestData => e.type === "rest");
 }
 
-function annotationsOf(score: Score, kind: Annotation["kind"], staff?: number): Array<Annotation> {
+function annotationsOf(
+  score: ScoreData,
+  kind: AnnotationData["kind"],
+  staff?: number,
+): Array<AnnotationData> {
   return score.annotations
     .filter((a) => a.kind === kind)
-    .filter((a) => staff === undefined || (a.scope.type === "staff" && a.scope.staff === staff))
+    .filter((a) => staff === undefined || a.staff === staff)
     .sort((a, b) => a.tick - b.tick);
 }
 
@@ -415,7 +419,7 @@ describe("readMusicXml: テキストと強弱", () => {
   it("注記は書かれた譜表に紐づく", () => {
     const score = readMusicXml(duet);
     const pizz = annotationsOf(score, "text", 0)[0];
-    expect(pizz?.scope).toEqual({ type: "staff", staff: 0 });
+    expect(pizz?.staff).toBe(0);
   });
 });
 

@@ -1,8 +1,5 @@
-import type { Annotation } from "@score-linter/score-model";
+import type { Score, Tempo } from "@score-linter/score-model";
 
-import { directiveOf } from "./common.ts";
-
-export const bpmOf = (a: Annotation): number | null => directiveOf(a, "tempo")?.bpm ?? null;
-
-// テンポはシステム全体に効くので、最上段の譜表だけを見て重複して報告しない
-export const TOP_STAFF = 0;
+/** 最上段の譜表か楽譜全体に付いたテンポ表記。 */
+export const topTempos = (score: Score): Array<Tempo> =>
+  score.tempos.filter((t) => t.staff === null || t.staff.index === 0);

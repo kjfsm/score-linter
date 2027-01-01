@@ -1,21 +1,20 @@
+import type {
+  BarlineData,
+  ChordData,
+  HairpinData,
+  KeySignatureData,
+  Measure,
+  PartGroup,
+  RestData,
+  ScoreData,
+  SlurData,
+  StaffData,
+  TieData,
+} from "./data.ts";
 import { interpretAnnotation } from "./interpret.ts";
 import type { AnnotationHints } from "./interpret.ts";
 import { normalizePartGroups } from "./partGroups.ts";
 import { stableSortBy } from "./sort.ts";
-import type {
-  AnnotationScope,
-  Barline,
-  Chord,
-  Hairpin,
-  KeySignature,
-  Measure,
-  PartGroup,
-  Rest,
-  Score,
-  Slur,
-  Staff,
-  Tie,
-} from "./types.ts";
 
 const byTick = (a: { tick: number }, b: { tick: number }): number => a.tick - b.tick;
 
@@ -37,12 +36,13 @@ type Spanned<T extends { startTick: number; endTick: number }> = Omit<
   "startTick" | "endTick"
 > & { start: At; end: At };
 
-export type ChordInit = Omit<Placed<Chord>, "type">;
-export type RestInit = Omit<Placed<Rest>, "type">;
+export type ChordInit = Omit<Placed<ChordData>, "type">;
+export type RestInit = Omit<Placed<RestData>, "type">;
 
 export interface AnnotationInit {
   at: At;
-  scope: AnnotationScope;
+  /** 楽譜全体に付いた注記は null。 */
+  staff: number | null;
   text: string;
   hints?: AnnotationHints;
 }
@@ -51,25 +51,25 @@ export interface ScoreBuilder {
   /** 小節の順に足す。要素より後でもよいが、{@link finish} までにすべて足す。 */
   addMeasure(measure: Omit<Measure, "serial">): Measure;
   /** 返した和音には、{@link finish} まで音や記号を書き足してよい。 */
-  addChord(staff: number, voice: number, chord: ChordInit): Chord;
+  addChord(staff: number, voice: number, chord: ChordInit): ChordData;
   addRest(staff: number, voice: number, rest: RestInit): void;
-  addBarline(staff: number, barline: Placed<Barline>): void;
-  addKeySignature(staff: number, key: Placed<KeySignature>): void;
+  addBarline(staff: number, barline: Placed<BarlineData>): void;
+  addKeySignature(staff: number, key: Placed<KeySignatureData>): void;
   addAnnotation(annotation: AnnotationInit): void;
-  addSlur(slur: Spanned<Slur>): void;
-  addTie(tie: Spanned<Tie>): void;
-  addHairpin(hairpin: Spanned<Hairpin>): void;
+  addSlur(slur: Spanned<SlurData>): void;
+  addTie(tie: Spanned<TieData>): void;
+  addHairpin(hairpin: Spanned<HairpinData>): void;
   addPartGroup(group: PartGroup): void;
-  finish(): Score;
+  finish(): ScoreData;
 }
 
 /**
- * Score を 1 要素ずつ組み立てる。reader は楽譜を走査しながら足していくので、
+ * ScoreData を 1 要素ずつ組み立てる。reader は楽譜を走査しながら足していくので、
  * 位置の解決・並べ替え・括弧の正規化は {@link ScoreBuilder.finish} にまとめて置く。
- * 読み込み口が違っても Score の並びの約束がずれないよう、どの reader もここを通す。
+ * 読み込み口が違っても並びの約束がずれないよう、どの reader もここを通す。
  */
 export function createScoreBuilder(parts: ReadonlyArray<PartInit>): ScoreBuilder {
-  const score: Score = {
+  const score: ScoreData = {
     parts: [],
     staves: [],
     measures: [],
@@ -95,7 +95,7 @@ export function createScoreBuilder(parts: ReadonlyArray<PartInit>): ScoreBuilder
     score.parts.push({ id: init.id, name: init.name, staves });
   }
 
-  const staffAt = (index: number): Staff => {
+  const staffAt = (index: number): StaffData => {
     const staff = score.staves[index];
     if (!staff) {
       throw new Error(`譜表 ${index} はありません（譜表は ${score.staves.length} 本）`);
@@ -164,12 +164,24 @@ export function createScoreBuilder(parts: ReadonlyArray<PartInit>): ScoreBuilder
     addKeySignature(staff, key) {
       staffAt(staff).keySignatures.push(placed(key));
     },
-    addAnnotation({ at, scope, text, hints }) {
-      score.annotations.push(placed({ at, scope, text, ...interpretAnnotation(text, hints) }));
+    addAnnotation({ at, staff, text, hints }) {
+      if (staff !== null) {
+        staffAt(staff);
+      }
+      score.annotations.push(placed({ at, staff, text, ...interpretAnnotation(text, hints) }));
     },
-    addSlur: (slur) => score.slurs.push(spanned(slur)),
-    addTie: (tie) => score.ties.push(spanned(tie)),
-    addHairpin: (hairpin) => score.hairpins.push(spanned(hairpin)),
+    addSlur(slur) {
+      staffAt(slur.staff);
+      score.slurs.push(spanned(slur));
+    },
+    addTie(tie) {
+      staffAt(tie.staff);
+      score.ties.push(spanned(tie));
+    },
+    addHairpin(hairpin) {
+      staffAt(hairpin.staff);
+      score.hairpins.push(spanned(hairpin));
+    },
     addPartGroup: (group) => score.partGroups.push(group),
     finish() {
       for (const assign of unresolved) {

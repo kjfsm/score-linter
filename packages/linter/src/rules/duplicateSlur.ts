@@ -1,6 +1,5 @@
-import { measureAt } from "@score-linter/score-model";
-
 import { defineRule } from "../engine.ts";
+import { ticksOfSpan } from "./support/common.ts";
 
 export const duplicateSlur = defineRule({
   id: "duplicate-slur",
@@ -41,22 +40,15 @@ export const duplicateSlur = defineRule({
     ],
   },
   run({ score, report }) {
-    const seen = new Set<string>();
-    for (const slur of score.slurs) {
-      const key = `${slur.staff}:${slur.voice}:${slur.startTick}:${slur.endTick}`;
-      if (!seen.has(key)) {
+    for (const staff of score.staves) {
+      const seen = new Set<string>();
+      for (const slur of staff.slurs) {
+        const key = `${slur.voice}:${slur.start.tick}:${slur.end.tick}`;
+        if (seen.has(key)) {
+          report({ at: slur.start, messageId: "duplicate", detail: ticksOfSpan(slur) });
+        }
         seen.add(key);
-        continue;
       }
-      report({
-        at: {
-          staff: slur.staff,
-          measure: measureAt(score, slur.startTick)?.serial ?? 0,
-          tick: slur.startTick,
-        },
-        messageId: "duplicate",
-        detail: { startTick: slur.startTick, endTick: slur.endTick },
-      });
     }
   },
 });

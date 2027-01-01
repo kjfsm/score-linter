@@ -1,19 +1,23 @@
-import type { Score, Technique } from "@score-linter/score-model";
-import { annotationsOn, normalizeText, stableSortBy } from "@score-linter/score-model";
+import type { Mark, Measure, Part, Technique } from "@score-linter/score-model";
+import { normalizeText, stableSortBy } from "@score-linter/score-model";
 
 import { defineRule } from "../../engine.ts";
-import type { Rule, RuleExamples, Severity } from "../../types.ts";
-import { techniqueOf } from "./common.ts";
+import type { MessageFormat, Rule, RuleExamples, Severity } from "../../types.ts";
+
+interface Repeated {
+  label: string;
+  previous: Measure;
+}
+
+const duplicate = ({ label, previous }: Repeated, f: MessageFormat) =>
+  `${label} が既に指示済みの状態で再度指示されています（前回: ${f.measure(previous)}）`;
 
 const MESSAGES = {
-  onDuplicate:
-    "{on} が既に指示済みの状態で再度指示されています（前回: {{measure:previousMeasure}}）",
-  offDuplicate:
-    "{off} が既に指示済みの状態で再度指示されています（前回: {{measure:previousMeasure}}）",
-  unclosed: "{on} のまま曲が終了しています（{off} が必要かもしれません）",
+  onDuplicate: duplicate,
+  offDuplicate: duplicate,
+  unclosed: ({ on, off }: { on: string; off: string }) =>
+    `${on} のまま曲が終了しています（${off} が必要かもしれません）`,
 };
-
-type TechniquePairMessageId = keyof typeof MESSAGES;
 
 interface TechniquePairConfig {
   id: string;
@@ -30,45 +34,18 @@ interface TechniquePairConfig {
   onDuplicateSeverity?: Severity;
 }
 
-interface Switch {
-  technique: Technique;
-  text: string;
-  tick: number;
-  measure: number;
-  staff: number;
-}
-
 /**
- * パートの奏法の切り替えを時間順に並べる。同じパートの複数の譜表に同じ指示が書かれて
+ * パートの奏法の指示を時間順に並べる。同じパートの複数の譜表に同じ指示が書かれて
  * いても 1 回と数える。
  */
-function switchesOf(score: Score, staves: ReadonlyArray<number>): Array<Switch> {
-  const all: Array<Switch> = [];
-  for (const staff of staves) {
-    for (const a of annotationsOn(score, staff)) {
-      const technique = techniqueOf(a);
-      if (technique) {
-        all.push({
-          technique,
-          text: normalizeText(a.text),
-          tick: a.tick,
-          measure: a.measure,
-          staff,
-        });
-      }
-    }
+function techniqueMarksOf(part: Part): Array<Mark> {
+  const all: Array<Mark> = [];
+  for (const staff of part.staves) {
+    all.push(...staff.marks.filter((m) => m.technique !== null));
   }
-  const sorted = stableSortBy(
-    all,
-    (a, b) =>
-      a.measure - b.measure ||
-      a.tick - b.tick ||
-      (a.text < b.text ? -1 : a.text > b.text ? 1 : 0) ||
-      a.staff - b.staff,
-  );
   const seen = new Set<string>();
-  return sorted.filter((s) => {
-    const key = `${s.tick}|${s.text}`;
+  return stableSortBy(all, (a, b) => a.tick - b.tick).filter((m) => {
+    const key = `${m.tick}|${normalizeText(m.text)}`;
     if (seen.has(key)) {
       return false;
     }
@@ -79,7 +56,7 @@ function switchesOf(score: Score, staves: ReadonlyArray<number>): Array<Switch> 
 
 export function techniquePair(
   config: TechniquePairConfig,
-): Rule<Record<never, never>, TechniquePairMessageId> {
+): Rule<Record<never, never>, typeof MESSAGES> {
   return defineRule({
     id: config.id,
     meta: {
@@ -94,53 +71,52 @@ export function techniquePair(
     messages: MESSAGES,
     examples: config.examples,
     run({ score, report }) {
+      const { onLabel: on, offLabel: off } = config;
       for (const part of score.parts) {
         const staff = part.staves[0];
-        if (staff === undefined) {
+        if (!staff) {
           continue;
         }
         let isOn = false;
         let hasBeenOn = false;
-        let last: Switch | null = null;
+        let last: Mark | null = null;
 
-        const labels = { on: config.onLabel, off: config.offLabel };
-        const reportDuplicate = (
-          s: Switch,
-          previous: Switch,
-          messageId: "onDuplicate" | "offDuplicate",
-          severity?: Severity,
-        ) => {
-          report({
-            at: { staff, measure: s.measure, tick: s.tick },
-            messageId,
-            data: labels,
-            detail: { previousMeasure: previous.measure },
-            ...(severity ? { severity } : {}),
-          });
-        };
-
-        for (const s of switchesOf(score, part.staves)) {
-          if (config.on.includes(s.technique)) {
-            if (isOn && last) {
-              reportDuplicate(s, last, "onDuplicate", config.onDuplicateSeverity);
+        for (const mark of techniqueMarksOf(part)) {
+          const technique = mark.technique!;
+          const previous: Mark | null = last;
+          const at = { tick: mark.tick, measure: mark.measure, staff };
+          if (config.on.includes(technique)) {
+            if (isOn && previous) {
+              report({
+                at,
+                messageId: "onDuplicate",
+                data: { label: on, previous: previous.measure },
+                detail: { previousMeasure: previous.measure.serial },
+                severity: config.onDuplicateSeverity ?? "warning",
+              });
             }
             isOn = true;
             hasBeenOn = true;
-            last = s;
-          } else if (config.off.includes(s.technique)) {
-            if (!isOn && hasBeenOn && last) {
-              reportDuplicate(s, last, "offDuplicate");
+            last = mark;
+          } else if (config.off.includes(technique)) {
+            if (!isOn && hasBeenOn && previous) {
+              report({
+                at,
+                messageId: "offDuplicate",
+                data: { label: off, previous: previous.measure },
+                detail: { previousMeasure: previous.measure.serial },
+              });
             }
             isOn = false;
-            last = s;
+            last = mark;
           }
         }
 
         if (isOn && last) {
           report({
-            at: { staff, measure: last.measure, tick: last.tick },
+            at: { tick: last.tick, measure: last.measure, staff },
             messageId: "unclosed",
-            data: labels,
+            data: { on, off },
           });
         }
       }

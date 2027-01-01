@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import { builtinRules, createLinter } from "@score-linter/linter";
 import { readMusicXmlBytes } from "@score-linter/reader-musicxml";
+import { linkScore } from "@score-linter/score-model";
 import { describe, test } from "vite-plus/test";
 
 const SCORES = join(import.meta.dirname, "..", "..", "..", "fixtures", "scores");
@@ -25,7 +26,7 @@ for (const [name, file] of Object.entries(FILES)) {
     });
 
     test("全ルールの実行", async ({ bench }) => {
-      // 問い合わせの結果は Score ごとに覚えられるので、毎回読み直した Score に対して計る
+      // 相互参照を張る時間も含める。結果は ScoreData ごとに覚えられるので、毎回読み直した ScoreData に対して計る
       let score = readMusicXmlBytes(bytes).score;
       await bench(
         "全ルールの実行",
@@ -35,7 +36,7 @@ for (const [name, file] of Object.entries(FILES)) {
           },
         },
         () => {
-          linter.lint(score, { enabled: everyRule });
+          linter.lint(linkScore(score), { enabled: everyRule });
         },
       ).run();
     });

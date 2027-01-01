@@ -25,21 +25,22 @@ model: sonnet
 - `@score-linter/score-model` 以外を import していないか（MuseScore・reader・lint-app・ホストを知らない）
 - MuseScore の語彙（要素の種類・subtype）をルールに持ち込んでいないか
 - 奏法・強弱・テンポ・反復記号の表記を、ルールの中でテキストの完全一致で判定していないか
-  （`Directive` を見る。足りない解釈は `interpret.ts` に足す）
+  （`mark.technique`・`dynamic.mark` などの解釈済みの値を見る。足りない解釈は `interpret.ts` に足す）
 - `score-model` の型にこのルール専用の項目を足していないか
 
 ### 3. Score の使い方
 
 ```ts
-// ❌ 違反: 全譜表・全声部を毎回走査する
-for (const staff of score.staves) for (const voice of staff.voices) ...
+// ❌ 違反: tick や番号で探し直す
+const next = staff.chords.find((c) => c.voice === chord.voice && c.tick > chord.tick);
 
-// ✅ 正しい: 問い合わせ関数で必要な要素だけ引く
-const chords = chordsOnStaff(score, staff);
+// ✅ 正しい: つながりをたどる
+const { next } = chord;
 ```
 
-- 問い合わせ関数（`annotationsOn` / `annotationsAffecting` / `chordsOnStaff` / `slursOn` …）を使っているか
-- `Score` を書き換えていないか（結果は `WeakMap` で覚えられる）
+- `packages/score-model/src/model.ts` にあるつながりや一覧（`chord.next` / `note.tieForward` / `staff.dynamics` …）を使っているか
+- `Score` を書き換えていないか（同じ楽譜の lint で使い回される）
+- 強弱記号は、書かれたもの（`dynamics`）と効くもの（`dynamicsInEffect`）を正しく選んでいるか
 - 同じ処理が `rules/support/` や `score-model` に既にないか
 
 ### 4. 例外処理
@@ -55,8 +56,8 @@ run({ score, report }) {
 
 ### 5. report
 
-- `messages` の文面にパート名・小節番号が入っていないか（他の位置は `{{measure:key}}` / `{{part:key}}` と `detail`）
-- `at.measure` が通し番号（`serial`）か。楽譜全体への指摘は `at.staff` を省いているか
+- `messages` の文面に、指摘そのもののパート名・小節番号が入っていないか（他の位置は `data` に渡して `MessageFormat` で文字にする）
+- `at` に和音や注記をそのまま渡しているか。楽譜全体への指摘は `at.staff` が null か
 - `detail` が JSON に直せる純データか
 
 ### 6. テストカバレッジ

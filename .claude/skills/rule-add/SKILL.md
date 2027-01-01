@@ -13,9 +13,9 @@ description: 新しい lint ルールを追加するときに使う。ルール�
 
 ## ステップ 0: 必要な情報が Score にあるか
 
-ルールは `Score` だけを見る。判定に要る情報が `packages/score-model/src/types.ts` に無い、または
+ルールは `Score` だけを見る。判定に要る情報が `packages/score-model/src/model.ts` に無い、または
 テキストの解釈（奏法・強弱・テンポ・反復記号）が `interpretAnnotation` に無いときは、ルールで補わず
-先に `score-model`（と、値を埋める `reader-musicxml` / `reader-musescore`）に足す。
+先に `score-model`（ソースから読む値なら `data.ts` と reader、つながりなら `link.ts`）に足す。
 その判断が型の変更を伴うなら、ここで止めて相談する。
 
 ## ステップ 1: ルールの定義
@@ -42,16 +42,19 @@ export const xxxCheck = defineRule({
   },
   options: {},
   messages: {
-    missing: "〇〇（{text}）が不足しています", // パート名・小節番号は入れない
+    // 指摘そのもののパート名・小節番号は入れない
+    missing: ({ text }: { text: string }) => `〇〇（${text}）が不足しています`,
   },
   examples: {
     invalid: [{ score: { annotations: [{ staff: 0, tick: 0, text: "xxx" }] } }],
     valid: [{ score: {} }],
   },
   run({ score, report }) {
-    // score-model の問い合わせ関数で必要な要素だけを引く
     for (const staff of score.staves) {
-      report({ at: { staff: staff.index, measure: 1, tick: 0 }, messageId: "missing", data: { text: "…" } });
+      for (const dynamic of staff.dynamics) {
+        // 和音や注記は位置を持つので、そのまま at に渡せる
+        report({ at: dynamic, messageId: "missing", data: { text: dynamic.text } });
+      }
     }
   },
 });
@@ -106,7 +109,7 @@ describe("xxx-check", () => {
 - [ ] `id` が kebab-case で他と重複していない
 - [ ] `meta.severity` が出しうる最も重い severity になっている
 - [ ] `run` 内で `try/catch` を書いていない（エンジンが catch する）
-- [ ] `messages` の文面にパート名・小節番号を入れていない（他の位置は `{{measure:key}}` と `detail`）
+- [ ] `messages` の文面に指摘そのもののパート名・小節番号を入れていない（他の位置は `data` に渡して `MessageFormat` で文字にする）
 - [ ] `meta.docs` と、`examples` の invalid・valid をそれぞれ 1 つ以上書いた
 - [ ] `packages/linter/src/rules/index.ts` の 2 箇所（import / `builtinRules`）に追加した
 - [ ] 境界のケースのテストを追加した

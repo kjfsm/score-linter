@@ -1,7 +1,8 @@
 import type { Articulation } from "./articulation.ts";
 
-// JSON.stringify をそのまま通せる純データに保つ。Map・クラス・関数を入れると、
-// プラグインのスナップショットと CLI の --dump-ir が壊れる。
+// reader が作る楽譜の形。JSON.stringify をそのまま通せる純データに保つ。Map・クラス・関数を
+// 入れると、プラグインのスナップショットと CLI の --dump-score が壊れる。
+// ルールが見るのは、これに相互参照を張った model.ts の形。
 
 export interface Fraction {
   numerator: number;
@@ -14,7 +15,7 @@ export interface TimeSignature {
 }
 
 export interface Measure {
-  /** 1 始まりの通し番号。位置（{@link Position.measure}）はこの番号で指す。 */
+  /** 1 始まりの通し番号。データの中の小節はこの番号で指す。 */
   serial: number;
   /** 楽譜に表示されている小節番号。アウフタクトや番号の付け直しで serial とずれる。 */
   label: string;
@@ -23,14 +24,14 @@ export interface Measure {
   timeSignature: TimeSignature | null;
 }
 
-export interface Part {
+export interface PartData {
   id: string;
   name: string;
-  /** このパートに属する譜表の番号（{@link Staff.index}）。昇順。 */
+  /** このパートに属する譜表の番号（{@link StaffData.index}）。昇順。 */
   staves: Array<number>;
 }
 
-export interface Note {
+export interface NoteData {
   /** MIDI 音高。無音程の打楽器などは null。 */
   pitch: number | null;
   /** 綴り（tonal pitch class）。C = 14。 */
@@ -48,22 +49,22 @@ interface VoiceEventBase {
   fermata: boolean;
 }
 
-export interface Chord extends VoiceEventBase {
+export interface ChordData extends VoiceEventBase {
   type: "chord";
-  notes: Array<Note>;
+  notes: Array<NoteData>;
   /** 名前順・重複なし。 */
   articulations: Array<Articulation>;
 }
 
-export interface Rest extends VoiceEventBase {
+export interface RestData extends VoiceEventBase {
   type: "rest";
 }
 
-export type VoiceEvent = Chord | Rest;
+export type VoiceEventData = ChordData | RestData;
 
-export interface Voice {
+export interface VoiceData {
   /** tick 昇順。 */
-  events: Array<VoiceEvent>;
+  events: Array<VoiceEventData>;
 }
 
 export type BarlineKind =
@@ -74,39 +75,39 @@ export type BarlineKind =
   | "repeat-both"
   | "other";
 
-export interface Barline {
+export interface BarlineData {
   tick: number;
   measure: number;
   kind: BarlineKind;
 }
 
 /** 譜表に書かれた調号。移調楽器では記譜の調で、`Note.tpc` と同じ側の綴りになる。 */
-export interface KeySignature {
+export interface KeySignatureData {
   tick: number;
   measure: number;
   /** シャープの数が正、フラットの数が負。 */
   fifths: number;
 }
 
-export interface Staff {
+export interface StaffData {
   index: number;
   partId: string;
   /** 添字が声部番号。音符も休符も無い声部は空の events を持つ。 */
-  voices: Array<Voice>;
+  voices: Array<VoiceData>;
   /** tick 昇順。 */
-  barlines: Array<Barline>;
+  barlines: Array<BarlineData>;
   /** 書かれている調号。システムの頭で繰り返し表示される分は含まない。tick 昇順。 */
-  keySignatures: Array<KeySignature>;
+  keySignatures: Array<KeySignatureData>;
 }
 
-export interface Slur {
+export interface SlurData {
   staff: number;
   voice: number;
   startTick: number;
   endTick: number;
 }
 
-export interface Tie {
+export interface TieData {
   staff: number;
   voice: number;
   startTick: number;
@@ -115,7 +116,7 @@ export interface Tie {
   endPitch: number | null;
 }
 
-export interface Hairpin {
+export interface HairpinData {
   staff: number;
   startTick: number;
   endTick: number;
@@ -129,11 +130,6 @@ export interface PartGroup {
   firstStaff: number;
   staffCount: number;
 }
-
-export type AnnotationScope =
-  | { type: "staff"; staff: number }
-  | { type: "part"; partId: string }
-  | { type: "score" };
 
 /**
  * 注記の種類。楽譜の記法の区別で、ソースの要素の種類ではない。
@@ -182,36 +178,27 @@ export type Directive =
   | { type: "repeat"; mark: RepeatMark }
   | { type: "rehearsal"; label: string };
 
-export interface Annotation {
+export interface AnnotationData {
   kind: AnnotationKind;
   tick: number;
   measure: number;
-  scope: AnnotationScope;
+  /** 付いている譜表。楽譜全体に付いた注記は null。 */
+  staff: number | null;
   /** 楽譜に書かれたままのテキスト。 */
   text: string;
   directives: Array<Directive>;
 }
 
-export interface Score {
-  parts: Array<Part>;
-  /** 添字が {@link Staff.index}。 */
-  staves: Array<Staff>;
+export interface ScoreData {
+  parts: Array<PartData>;
+  /** 添字が {@link StaffData.index}。 */
+  staves: Array<StaffData>;
   /** 添字 + 1 が {@link Measure.serial}。 */
   measures: Array<Measure>;
   partGroups: Array<PartGroup>;
   /** ソースから読んだ順。 */
-  annotations: Array<Annotation>;
-  slurs: Array<Slur>;
-  ties: Array<Tie>;
-  hairpins: Array<Hairpin>;
-}
-
-/**
- * 楽譜の中の位置。`staff` を持たない位置は楽譜全体に対する指摘になる。
- * パート名と表示上の小節番号は持たない — 表示は lint-app が Score から引く。
- */
-export interface Position {
-  staff?: number;
-  measure: number;
-  tick: number;
+  annotations: Array<AnnotationData>;
+  slurs: Array<SlurData>;
+  ties: Array<TieData>;
+  hairpins: Array<HairpinData>;
 }

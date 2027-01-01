@@ -1,8 +1,7 @@
 import type { Technique } from "@score-linter/score-model";
-import { annotationsOn, restTicks } from "@score-linter/score-model";
 
 import { defineRule } from "../engine.ts";
-import { ofKind, techniqueOf } from "./support/common.ts";
+import { ticksOf } from "./support/common.ts";
 
 /** 休符に付いていたらおかしい奏法の指示。 */
 const NOT_ON_REST = new Set<Technique>([
@@ -32,7 +31,7 @@ export const restAnnotation = defineRule({
   },
   options: {},
   messages: {
-    onRest: '休符に不受理の注記 "{text}" が付与されています',
+    onRest: ({ text }: { text: string }) => `休符に不受理の注記 "${text}" が付与されています`,
   },
   examples: {
     invalid: [
@@ -54,28 +53,19 @@ export const restAnnotation = defineRule({
     ],
   },
   run({ score, report }) {
-    for (const { index: staff } of score.staves) {
-      const rests = restTicks(score, staff);
-      const onRest = annotationsOn(score, staff).filter((a) => rests.has(a.tick));
-      const techniques = ofKind(onRest, "text").filter((a) => {
-        const technique = techniqueOf(a);
-        return technique !== undefined && NOT_ON_REST.has(technique);
-      });
-      for (const a of techniques) {
-        report({
-          at: { staff, measure: a.measure, tick: a.tick },
-          messageId: "onRest",
-          data: { text: a.text },
-        });
-      }
-      // 休符への強弱記号は音の受け渡しの表現として使われることもある
-      for (const a of ofKind(onRest, "dynamic")) {
-        report({
-          at: { staff, measure: a.measure, tick: a.tick },
-          messageId: "onRest",
-          data: { text: a.text },
-          severity: "info",
-        });
+    for (const staff of score.staves) {
+      const rests = ticksOf(staff, "rest");
+      for (const mark of staff.marks) {
+        if (!rests.has(mark.tick)) {
+          continue;
+        }
+        const data = { text: mark.text };
+        if (mark.kind === "dynamic") {
+          // 休符への強弱記号は音の受け渡しの表現として使われることもある
+          report({ at: mark, messageId: "onRest", data, severity: "info" });
+        } else if (mark.kind === "text" && mark.technique && NOT_ON_REST.has(mark.technique)) {
+          report({ at: mark, messageId: "onRest", data });
+        }
       }
     }
   },

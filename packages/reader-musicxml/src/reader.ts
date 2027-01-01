@@ -2,11 +2,11 @@ import type {
   AnnotationHints,
   At,
   BarlineKind,
-  Chord,
-  Note,
+  ChordData,
+  NoteData,
   PartInit,
   RepeatMark,
-  Score,
+  ScoreData,
   ScoreBuilder,
   TimeSignature,
 } from "@score-linter/score-model";
@@ -226,7 +226,7 @@ class PartWalker {
   private cursor = 0;
   private measureIdx = 0;
   private chordAnchorTick = 0;
-  private currentChord: Chord | null = null;
+  private currentChord: ChordData | null = null;
   private readonly clefs = new Map<number, ClefState>();
   private readonly voices = new VoiceAssigner();
   private readonly openTies = new Map<string, OpenSpan>();
@@ -415,7 +415,7 @@ class PartWalker {
     this.collectTies(node, staff, voice, startTick, note?.pitch ?? null);
   }
 
-  private readNote(node: XNode, staffNumber: number): Note | null {
+  private readNote(node: XNode, staffNumber: number): NoteData | null {
     const pitch = child(node, "pitch");
     if (!pitch) {
       return null;
@@ -431,7 +431,7 @@ class PartWalker {
     };
   }
 
-  private collectArticulations(node: XNode, chord: Chord): void {
+  private collectArticulations(node: XNode, chord: ChordData): void {
     for (const notations of childrenNamed(node, "notations")) {
       for (const group of childrenOf(notations)) {
         const groupTag = tagOf(group);
@@ -600,7 +600,7 @@ class PartWalker {
     }
     this.builder.addAnnotation({
       at: this.here(localTick),
-      scope: { type: "staff", staff },
+      staff,
       text,
       hints,
     });
@@ -692,7 +692,7 @@ function resolveRoot(doc: Array<XNode>): XNode {
   );
 }
 
-export function readMusicXml(xmlText: string): Score {
+export function readMusicXml(xmlText: string): ScoreData {
   const root = resolveRoot(parseXml(xmlText));
   const partList = child(root, "part-list");
   const partNames = readPartNames(partList);

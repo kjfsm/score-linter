@@ -1,9 +1,9 @@
-import type { Annotation } from "@score-linter/score-model";
-import { annotationsAffecting, normalizeText, stableSortBy } from "@score-linter/score-model";
+import type { Measure, Place, Tempo, TempoChange } from "@score-linter/score-model";
+import { normalizeText } from "@score-linter/score-model";
 
 import { defineRule } from "../engine.ts";
-import { directiveOf, ofKind, staffOfScope } from "./support/common.ts";
-import { bpmOf, TOP_STAFF } from "./support/tempo.ts";
+import type { MessageFormat } from "../types.ts";
+import { topTempos } from "./support/tempo.ts";
 
 export const duplicateTempo = defineRule({
   id: "duplicate-tempo",
@@ -17,12 +17,13 @@ export const duplicateTempo = defineRule({
   },
   options: {},
   messages: {
-    conflicting: "同じ位置に BPM の違うテンポ表記があります（{previousBpm} と {bpm}）",
-    stacked: '同じ位置にテンポ表記 "{text}" が重ねて付いています',
-    restated:
-      'テンポ表記 "{text}" が変化を挟まずに繰り返されています（前回: {{measure:previousMeasure}}）',
-    repeatedChange:
-      "「{text}」が解除されないまま再び書かれています（前回: {{measure:previousMeasure}}）",
+    conflicting: ({ previousBpm, bpm }: { previousBpm: number; bpm: number }) =>
+      `同じ位置に BPM の違うテンポ表記があります（${previousBpm} と ${bpm}）`,
+    stacked: ({ text }: { text: string }) => `同じ位置にテンポ表記 "${text}" が重ねて付いています`,
+    restated: ({ text, previous }: { text: string; previous: Measure }, f: MessageFormat) =>
+      `テンポ表記 "${text}" が変化を挟まずに繰り返されています（前回: ${f.measure(previous)}）`,
+    repeatedChange: ({ text, previous }: { text: string; previous: Measure }, f: MessageFormat) =>
+      `「${text}」が解除されないまま再び書かれています（前回: ${f.measure(previous)}）`,
   },
   examples: {
     invalid: [
@@ -56,106 +57,81 @@ export const duplicateTempo = defineRule({
     ],
   },
   run({ score, report }) {
-    const gradualTicks: Array<number> = [];
-    const gradual: Array<Annotation> = [];
-    const resolveTicks: Array<number> = [];
-    for (const a of score.annotations) {
-      if (a.kind !== "tempo" && a.kind !== "text") {
-        continue;
-      }
-      if (a.directives.some((d) => d.type === "tempo-change" && d.change === "gradual")) {
-        gradualTicks.push(a.tick);
-        gradual.push(a);
-      }
-      const resets = a.directives.some((d) => d.type === "tempo-change" && d.change === "reset");
-      if (resets || (a.kind === "tempo" && bpmOf(a) !== null)) {
-        resolveTicks.push(a.tick);
-      }
-    }
-    const anyBetween = (ticks: Array<number>, from: number, to: number) =>
-      ticks.some((t) => t >= from && t < to);
+    const gradual = score.tempoChanges.filter((c) => c.change === "gradual");
+    const resolves: Array<Place> = [
+      ...score.tempoChanges.filter((c) => c.change === "reset"),
+      ...score.tempos.filter((t) => t.bpm !== null),
+    ];
+    const anyBetween = (places: ReadonlyArray<Place>, from: number, to: number) =>
+      places.some((p) => p.tick >= from && p.tick < to);
 
-    const tempos = stableSortBy(
-      ofKind(annotationsAffecting(score, TOP_STAFF), "tempo"),
-      (a, b) => a.tick - b.tick,
-    );
-    let previous: Annotation | null = null;
-    for (const tempo of tempos) {
-      const bpm = bpmOf(tempo);
-      const prev: Annotation | null = previous;
+    const top = score.staves[0] ?? null;
+    let previous: Tempo | null = null;
+    for (const tempo of topTempos(score)) {
+      const { bpm, text, word } = tempo;
+      const at = { tick: tempo.tick, measure: tempo.measure, staff: top };
+      const prev: Tempo | null = previous;
       if (prev && prev.tick === tempo.tick) {
-        const prevBpm = bpmOf(prev);
-        if (bpm !== null && prevBpm !== null && bpm !== prevBpm) {
+        if (bpm !== null && prev.bpm !== null && bpm !== prev.bpm) {
           report({
-            at: { staff: TOP_STAFF, measure: tempo.measure, tick: tempo.tick },
+            at,
             messageId: "conflicting",
-            data: { previousBpm: prevBpm, bpm },
-            detail: { bpms: [prevBpm, bpm] },
+            data: { previousBpm: prev.bpm, bpm },
+            detail: { bpms: [prev.bpm, bpm] },
           });
-        } else if (bpm === prevBpm && normalizeText(tempo.text) === normalizeText(prev.text)) {
+        } else if (bpm === prev.bpm && normalizeText(text) === normalizeText(prev.text)) {
           report({
-            at: { staff: TOP_STAFF, measure: tempo.measure, tick: tempo.tick },
+            at,
             messageId: "stacked",
-            data: { text: tempo.text },
-            detail: { bpms: [prevBpm, bpm] },
+            data: { text },
+            detail: { bpms: [prev.bpm, bpm] },
             severity: "info",
           });
         }
         continue;
       }
       previous = tempo;
-      if (!prev || bpm === null || bpm !== bpmOf(prev)) {
+      if (!prev || bpm === null || bpm !== prev.bpm) {
         continue;
       }
       // BPM だけの表記は前の速度語を引き継ぐので、語が無ければ同じ表記とみなす
-      const word = directiveOf(tempo, "tempo")?.word ?? null;
-      if (word !== null && word !== directiveOf(prev, "tempo")?.word) {
+      if (word !== null && word !== prev.word) {
         continue;
       }
-      if (anyBetween(gradualTicks, prev.tick, tempo.tick)) {
+      if (anyBetween(gradual, prev.tick, tempo.tick)) {
         continue;
       }
       report({
-        at: { staff: TOP_STAFF, measure: tempo.measure, tick: tempo.tick },
+        at,
         messageId: "restated",
-        data: { text: tempo.text },
-        detail: { previousMeasure: prev.measure, bpm },
+        data: { text, previous: prev.measure },
+        detail: { previousMeasure: prev.measure.serial, bpm },
         severity: "info",
       });
     }
 
     // パートごとに書いた rit. は位置が少しずれることがあるので、注記の付いた先ごとに比べる
-    const byScope = new Map<string, Array<Annotation>>();
-    for (const a of gradual) {
-      const key = JSON.stringify(a.scope);
-      const list = byScope.get(key);
-      if (list) {
-        list.push(a);
-      } else {
-        byScope.set(key, [a]);
+    const lastOn = new Map<TempoChange["staff"], TempoChange>();
+    for (const change of gradual) {
+      const prev = lastOn.get(change.staff);
+      lastOn.set(change.staff, change);
+      if (!prev || change.tick === prev.tick) {
+        continue;
       }
-    }
-    for (const list of byScope.values()) {
-      const sorted = stableSortBy(list, (a, b) => a.tick - b.tick);
-      for (let i = 1; i < sorted.length; i++) {
-        const prev = sorted[i - 1]!;
-        const cur = sorted[i]!;
-        if (cur.tick === prev.tick || normalizeText(cur.text) !== normalizeText(prev.text)) {
-          continue;
-        }
-        // 前の rit. と同じ位置の a tempo はその rit. より前に効くので、解除に数えない
-        if (anyBetween(resolveTicks, prev.tick + 1, cur.tick + 1)) {
-          continue;
-        }
-        const staff = staffOfScope(score, cur.scope);
-        report({
-          at: { ...(staff !== undefined ? { staff } : {}), measure: cur.measure, tick: cur.tick },
-          messageId: "repeatedChange",
-          data: { text: cur.text.trim() },
-          detail: { previousMeasure: prev.measure },
-          severity: "info",
-        });
+      if (normalizeText(change.text) !== normalizeText(prev.text)) {
+        continue;
       }
+      // 前の rit. と同じ位置の a tempo はその rit. より前に効くので、解除に数えない
+      if (anyBetween(resolves, prev.tick + 1, change.tick + 1)) {
+        continue;
+      }
+      report({
+        at: change,
+        messageId: "repeatedChange",
+        data: { text: change.text.trim(), previous: prev.measure },
+        detail: { previousMeasure: prev.measure.serial },
+        severity: "info",
+      });
     }
   },
 });

@@ -1,5 +1,3 @@
-import { measureAt } from "@score-linter/score-model";
-
 import { defineRule } from "../engine.ts";
 
 export const tiePitchMismatch = defineRule({
@@ -14,8 +12,8 @@ export const tiePitchMismatch = defineRule({
   },
   options: {},
   messages: {
-    mismatch:
-      "異なる音高がタイで結ばれています（{startPitch}→{endPitch}）。スラーの書き間違いの可能性があります",
+    mismatch: ({ startPitch, endPitch }: { startPitch: number; endPitch: number }) =>
+      `異なる音高がタイで結ばれています（${startPitch}→${endPitch}）。スラーの書き間違いの可能性があります`,
   },
   examples: {
     invalid: [
@@ -36,23 +34,14 @@ export const tiePitchMismatch = defineRule({
     ],
   },
   run({ score, report }) {
-    for (const tie of score.ties) {
-      if (tie.startPitch === null || tie.endPitch === null) {
-        continue;
+    for (const staff of score.staves) {
+      for (const { start, startPitch, endPitch } of staff.ties) {
+        if (startPitch === null || endPitch === null || startPitch === endPitch) {
+          continue;
+        }
+        const pitches = { startPitch, endPitch };
+        report({ at: start, messageId: "mismatch", data: pitches, detail: pitches });
       }
-      if (tie.startPitch === tie.endPitch) {
-        continue;
-      }
-      report({
-        at: {
-          staff: tie.staff,
-          measure: measureAt(score, tie.startTick)?.serial ?? 0,
-          tick: tie.startTick,
-        },
-        messageId: "mismatch",
-        data: { startPitch: tie.startPitch, endPitch: tie.endPitch },
-        detail: { startPitch: tie.startPitch, endPitch: tie.endPitch },
-      });
     }
   },
 });

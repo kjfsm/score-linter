@@ -38,7 +38,7 @@ import type {
   At,
   PartGroupSymbol,
   PartInit,
-  Score,
+  ScoreData,
   ScoreBuilder,
   Technique,
   TimeSignature,
@@ -57,7 +57,7 @@ export interface MuseScoreOrigins {
 }
 
 export interface MuseScoreRead {
-  score: Score;
+  score: ScoreData;
   origins: MuseScoreOrigins;
   /** 読み取りの途中で失敗した小節の通し番号。その小節の要素は途中までしか入っていない。 */
   unreadMeasures: Array<number>;
@@ -185,7 +185,7 @@ function readAnnotations(
     const staff = getAnnotationStaffIdx(ann);
     builder.addAnnotation({
       at,
-      scope: staff >= 0 ? { type: "staff", staff } : { type: "score" },
+      staff: staff >= 0 ? staff : null,
       text: isDynamic(ann) ? dynamicText(raw) : raw,
       hints,
     });

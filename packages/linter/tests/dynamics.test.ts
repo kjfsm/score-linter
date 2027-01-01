@@ -414,7 +414,7 @@ describe("dynamic-as-text", () => {
   });
 
   it("パートに付いたテキストはパートの最初の譜表で指摘する", () => {
-    const score = cleanScore({ annotations: [{ partId: "P2", tick: 480, text: "p" }] });
+    const score = cleanScore({ annotations: [{ staff: 1, tick: 480, text: "p" }] });
     expect(runRule(dynamicAsText, score)[0]).toMatchObject({ at: { staff: 1 } });
   });
 });

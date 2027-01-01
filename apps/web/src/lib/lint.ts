@@ -3,7 +3,7 @@ import type { ReportedIssue, Settings } from "@score-linter/lint-app";
 import type { Severity } from "@score-linter/linter";
 import { builtinRules } from "@score-linter/linter";
 import { readMusicXmlBytes } from "@score-linter/reader-musicxml";
-import type { Score } from "@score-linter/score-model";
+import type { ScoreData } from "@score-linter/score-model";
 
 export const app = createLintApp(builtinRules);
 
@@ -12,7 +12,7 @@ export const app = createLintApp(builtinRules);
  * `xml` は楽譜のプレビュー（OSMD）に、デコード済みの MusicXML をそのまま渡すため。
  */
 export type ParsedFile =
-  | { name: string; score: Score; xml: string; error?: undefined }
+  | { name: string; score: ScoreData; xml: string; error?: undefined }
   | { name: string; score?: undefined; xml?: undefined; error: string };
 
 function describeError(error: unknown): string {

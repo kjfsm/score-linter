@@ -1,9 +1,7 @@
-import type { Annotation } from "@score-linter/score-model";
+import type { Dynamic } from "@score-linter/score-model";
 import { normalizeText } from "@score-linter/score-model";
 
 import { defineRule } from "../engine.ts";
-import { directiveOf } from "./support/common.ts";
-import { dynamicsOn } from "./support/dynamics.ts";
 
 export const simultaneousDynamics = defineRule({
   id: "simultaneous-dynamics",
@@ -17,7 +15,8 @@ export const simultaneousDynamics = defineRule({
   },
   options: {},
   messages: {
-    conflicting: "同じ位置に異なるダイナミクスが同時に付いています（{texts}）",
+    conflicting: ({ texts }: { texts: string }) =>
+      `同じ位置に異なるダイナミクスが同時に付いています（${texts}）`,
   },
   examples: {
     invalid: [
@@ -43,33 +42,27 @@ export const simultaneousDynamics = defineRule({
   },
   run({ score, report }) {
     // 修飾語は比べない。「f」と「f espr.」が同じ位置にあるのは衝突ではない。
-    const identity = (a: Annotation) => {
-      const dynamic = directiveOf(a, "dynamic");
-      return dynamic ? `mark:${dynamic.mark}` : `text:${normalizeText(a.text)}`;
-    };
-    for (const { index: staff } of score.staves) {
-      const byTick = new Map<number, Array<Annotation>>();
-      for (const a of dynamicsOn(score, staff)) {
-        const group = byTick.get(a.tick);
+    const identity = (d: Dynamic) =>
+      d.mark === null ? `text:${normalizeText(d.text)}` : `mark:${d.mark}`;
+    for (const staff of score.staves) {
+      const byTick = new Map<number, Array<Dynamic>>();
+      for (const dynamic of staff.dynamics) {
+        const group = byTick.get(dynamic.tick);
         if (group) {
-          group.push(a);
+          group.push(dynamic);
         } else {
-          byTick.set(a.tick, [a]);
+          byTick.set(dynamic.tick, [dynamic]);
         }
       }
-      const ticks = [...byTick.keys()].sort((a, b) => a - b);
-      for (const tick of ticks) {
-        const group = byTick.get(tick)!;
-        const first = group[0]!;
-        if (group.length < 2 || new Set(group.map(identity)).size < 2) {
+      for (const group of byTick.values()) {
+        if (new Set(group.map(identity)).size < 2) {
           continue;
         }
-        const texts = group.map((a) => a.text || "(?)");
         report({
-          at: { staff, measure: first.measure, tick },
+          at: group[0]!,
           messageId: "conflicting",
-          data: { texts: texts.join(" / ") },
-          detail: { dynamics: group.map((a) => a.text) },
+          data: { texts: group.map((d) => d.text || "(?)").join(" / ") },
+          detail: { dynamics: group.map((d) => d.text) },
         });
       }
     }

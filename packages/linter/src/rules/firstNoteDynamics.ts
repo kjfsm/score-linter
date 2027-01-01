@@ -1,7 +1,4 @@
-import { firstChord } from "@score-linter/score-model";
-
 import { defineRule } from "../engine.ts";
-import { dynamicsAffecting } from "./support/dynamics.ts";
 
 export const firstNoteDynamics = defineRule({
   id: "first-note-dynamics",
@@ -29,18 +26,11 @@ export const firstNoteDynamics = defineRule({
     ],
   },
   run({ score, report }) {
-    for (const { index: staff } of score.staves) {
-      const chord = firstChord(score, staff);
-      if (!chord) {
-        continue;
+    for (const staff of score.staves) {
+      const first = staff.chords[0];
+      if (first && !staff.dynamicsInEffect.some((d) => d.tick === first.tick)) {
+        report({ at: first, messageId: "missing" });
       }
-      if (dynamicsAffecting(score, staff).some((a) => a.tick === chord.tick)) {
-        continue;
-      }
-      report({
-        at: { staff, measure: chord.measure, tick: chord.tick },
-        messageId: "missing",
-      });
     }
   },
 });

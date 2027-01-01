@@ -9,7 +9,8 @@
   },
   "dependencies": {
     "@score-linter/linter": "workspace:*",
-    "@score-linter/reader-musicxml": "workspace:*"
+    "@score-linter/reader-musicxml": "workspace:*",
+    "@score-linter/score-model": "workspace:*"
   },
   "devDependencies": {
     "vite-plus": "catalog:",

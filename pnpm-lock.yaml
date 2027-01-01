@@ -451,6 +451,9 @@ importers:
       '@score-linter/reader-musicxml':
         specifier: workspace:*
         version: link:../../packages/reader-musicxml
+      '@score-linter/score-model':
+        specifier: workspace:*
+        version: link:../../packages/score-model
     devDependencies:
       vite-plus:
         specifier: 'catalog:'
