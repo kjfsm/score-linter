@@ -26,7 +26,7 @@ MuseScore 4 向け静的解析プラグイン。pnpm monorepo。ビルド・テ�
 ## MuseScore プラグイン用の kit
 
 `packages/musescore-plugin-kit` は MuseScore API の型とヘルパで、このリポジトリの中で持つ
-（名前は仮。npm には公開していない。公開先は issue #207 の B-4 で決める）。
+（npm には公開していない。公開先は、2 つ目のプラグインで使うときに決める）。
 
 - kit は MuseScore の API だけを知る。`Score` やルールを import しない。
 - 入口は 3 つ。`.`（QML のエンジンで動く。ES2017）、`./build`（`node/`。バンドル・QML の写し・ZIP）、
