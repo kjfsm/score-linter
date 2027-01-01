@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { connect } from "@score-linter/musescore-plugin-helpers";
+import { connect } from "@score-linter/musescore-plugin-kit";
 import { readMuseScore } from "@score-linter/reader-musescore";
 import { duetScore, host } from "@score-linter/reader-musescore/testing";
 import { readMusicXml } from "@score-linter/reader-musicxml";

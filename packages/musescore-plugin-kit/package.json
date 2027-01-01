@@ -1,0 +1,17 @@
+{
+  "name": "@score-linter/musescore-plugin-kit",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./globals": "./src/globals.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tests"
+  },
+  "devDependencies": {
+    "vite-plus": "catalog:"
+  }
+}

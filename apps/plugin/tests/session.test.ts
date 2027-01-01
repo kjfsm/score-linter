@@ -1,5 +1,5 @@
 import type { Settings } from "@score-linter/lint-app";
-import type { MuseScore } from "@score-linter/musescore-api-types";
+import type { MuseScore } from "@score-linter/musescore-plugin-kit";
 import { duetScore, host } from "@score-linter/reader-musescore/testing";
 import { describe, expect, it } from "vite-plus/test";
 

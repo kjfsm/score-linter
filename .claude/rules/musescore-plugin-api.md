@@ -3,7 +3,7 @@ description: MuseScore 4.6 プラグイン API の罠と、それを踏まない
 paths:
   - "apps/plugin/ScoreLinter.qml"
   - "apps/plugin/qml/**"
-  - "packages/musescore-plugin-helpers/**"
+  - "packages/musescore-plugin-kit/**"
   - "packages/reader-musescore/**"
 ---
 
@@ -43,7 +43,7 @@ curScore.endCmd();
 `ListModel` などに入れた `cursor.element` は、QML の GC が C++ 側の参照を保たないので、後で `null` になる。
 `tick`・`staffIdx` のようなスカラーだけを持ち、使うときに走査し直して要素を取り直す。
 
-## helpers に足りないとき
+## kit に足りないとき
 
-MuseScore API を扱う処理が `packages/musescore-plugin-helpers` に足りなければ、`reader-musescore` やホストで
-回避せず helpers に足す（AGENTS.md「MuseScore API の型と helpers」）。
+MuseScore API を扱う処理が `packages/musescore-plugin-kit` に足りなければ、`reader-musescore` やホストで
+回避せず helpers に足す（AGENTS.md「MuseScore プラグイン用の kit」）。

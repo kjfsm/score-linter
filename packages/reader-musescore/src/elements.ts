@@ -1,4 +1,4 @@
-import type { BarLineTypeName, Chord, Tie } from "@score-linter/musescore-api-types";
+import type { BarLineTypeName, Chord, Tie } from "@score-linter/musescore-plugin-kit";
 import type {
   Articulation,
   BarlineKind,

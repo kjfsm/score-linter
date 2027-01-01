@@ -1,5 +1,5 @@
-import type { MuseScore, Score as MsScore } from "@score-linter/musescore-api-types";
-import { connect } from "@score-linter/musescore-plugin-helpers";
+import type { MuseScore, Score as MsScore } from "@score-linter/musescore-plugin-kit";
+import { connect } from "@score-linter/musescore-plugin-kit";
 import type { AnnotationData, ChordData, Directive, ScoreData } from "@score-linter/score-model";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 

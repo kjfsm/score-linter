@@ -1,4 +1,4 @@
-import type { BarLineTypeName, Chord, Tie } from "@score-linter/musescore-api-types";
+import type { BarLineTypeName, Chord, Tie } from "@score-linter/musescore-plugin-kit";
 import { describe, expect, it } from "vite-plus/test";
 
 import { barlineKindOf, dynamicText, notesOf, tiePitches } from "../src/elements.ts";

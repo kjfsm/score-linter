@@ -265,12 +265,9 @@ importers:
       '@score-linter/linter':
         specifier: workspace:*
         version: link:../../packages/linter
-      '@score-linter/musescore-api-types':
+      '@score-linter/musescore-plugin-kit':
         specifier: workspace:*
-        version: link:../../packages/musescore-api-types
-      '@score-linter/musescore-plugin-helpers':
-        specifier: workspace:*
-        version: link:../../packages/musescore-plugin-helpers
+        version: link:../../packages/musescore-plugin-kit
       '@score-linter/reader-musescore':
         specifier: workspace:*
         version: link:../../packages/reader-musescore
@@ -393,13 +390,7 @@ importers:
         specifier: 'catalog:'
         version: 1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.2)(jiti@2.7.0)(playwright@1.66.1)(typescript@7.1.2)(yaml@2.9.1)
 
-  packages/musescore-api-types: {}
-
-  packages/musescore-plugin-helpers:
-    dependencies:
-      '@score-linter/musescore-api-types':
-        specifier: workspace:*
-        version: link:../musescore-api-types
+  packages/musescore-plugin-kit:
     devDependencies:
       vite-plus:
         specifier: 'catalog:'
@@ -407,12 +398,9 @@ importers:
 
   packages/reader-musescore:
     dependencies:
-      '@score-linter/musescore-api-types':
+      '@score-linter/musescore-plugin-kit':
         specifier: workspace:*
-        version: link:../musescore-api-types
-      '@score-linter/musescore-plugin-helpers':
-        specifier: workspace:*
-        version: link:../musescore-plugin-helpers
+        version: link:../musescore-plugin-kit
       '@score-linter/score-model':
         specifier: workspace:*
         version: link:../score-model
