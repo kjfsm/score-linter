@@ -281,9 +281,6 @@ importers:
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
-      fflate:
-        specifier: ^0.8.4
-        version: 0.8.4
       vite-plus:
         specifier: 'catalog:'
         version: 1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.2)(jiti@2.7.0)(playwright@1.66.1)(typescript@7.1.2)(yaml@2.9.1)
@@ -391,6 +388,13 @@ importers:
         version: 1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.2)(jiti@2.7.0)(playwright@1.66.1)(typescript@7.1.2)(yaml@2.9.1)
 
   packages/musescore-plugin-kit:
+    dependencies:
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+      fflate:
+        specifier: ^0.8.4
+        version: 0.8.4
     devDependencies:
       vite-plus:
         specifier: 'catalog:'

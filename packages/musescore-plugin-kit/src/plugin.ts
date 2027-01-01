@@ -1,33 +1,24 @@
 import type { MuseScore } from "./api/index.ts";
 import { generatedFrom } from "./api/index.ts";
 
-/** バージョン不一致時の挙動。 */
-export type VersionMismatchMode = "throw" | "warn" | "ignore";
-
 export interface DefinePluginOptions {
   /** プラグイン本体。QML の `MuseScore { }` オブジェクト（ホスト）を受け取る。 */
   run: (host: MuseScore) => void;
   /**
-   * 型のターゲット版（`_meta` の `generatedFrom.tag`）と実行版が major/minor で
-   * 食い違うときの挙動。既定は `"warn"`（`host.log` に出す）。
+   * 型のターゲット版（`_meta` の `generatedFrom.tag`）と実行版が major/minor で食い違うときに呼ぶ。
+   * `run` を止めるなら、ここで throw する。
    */
-  onVersionMismatch?: VersionMismatchMode;
+  onVersionMismatch?: (mismatch: HostVersionMismatch, host: MuseScore) => void;
 }
 
 /**
  * プラグインのエントリを定義する。QML からは `Logic.run(mscore)` のように
- * `MuseScore { }` オブジェクト自身を渡す。
- *
- * 返り値はホストを受け取る関数で、実行時にまずバージョン照合を行い（既定は警告）、
- * その後 `run` を呼ぶ。ホスト経由で `host.curScore` / `host.Element` など API 全体に
- * 型付きでアクセスできる（値は実行時に解決、型は生成）。
- *
- * `onVersionMismatch: "throw"` を指定すると、バージョン不一致時に返り値の関数が例外を
- * 投げる（MuseScore 側の uncaught 例外の扱いは版依存なので、利用は明示的に選ぶこと）。
+ * `MuseScore { }` オブジェクト自身を渡す。返り値の関数は、版を照合してから `run` を呼ぶ。
  *
  * @example
  * ```ts
  * export const run = definePlugin({
+ *   onVersionMismatch: ({ have }, host) => host.log(`unsupported: ${have.major}.${have.minor}`),
  *   run(host) {
  *     const score = host.curScore;
  *     if (!score) return;
@@ -39,16 +30,10 @@ export interface DefinePluginOptions {
  * ```
  */
 export function definePlugin(opts: DefinePluginOptions): (host: MuseScore) => void {
-  const mode = opts.onVersionMismatch ?? "warn";
   return (host: MuseScore): void => {
-    if (mode !== "ignore") {
-      const check = checkHostVersion(host);
-      if (!check.ok) {
-        if (mode === "throw") {
-          throw new Error(check.message);
-        }
-        host.log(check.message);
-      }
+    const check = checkHostVersion(host);
+    if (!check.ok) {
+      opts.onVersionMismatch?.(check, host);
     }
     opts.run(host);
   };
@@ -72,10 +57,15 @@ function parseTag(tag: string): ParsedVersion | null {
   return { major, minor };
 }
 
+export interface HostVersionMismatch {
+  ok: false;
+  /** 型を生成した MuseScore の版。`tag` は `v4.7.3` の形。 */
+  want: ParsedVersion & { tag: string };
+  have: ParsedVersion;
+}
+
 /** {@link checkHostVersion} の結果。予測される失敗なので throw せず Result で返す。 */
-export type HostVersionCheck =
-  | { ok: true }
-  | { ok: false; message: string; want: ParsedVersion; have: ParsedVersion };
+export type HostVersionCheck = { ok: true } | HostVersionMismatch;
 
 /**
  * 型が生成された MuseScore バージョン（`generatedFrom.tag`）と、実行中の MuseScore の
@@ -90,18 +80,7 @@ export function checkHostVersion(host: MuseScore): HostVersionCheck {
   if (!want || (have.major === want.major && have.minor === want.minor)) {
     return { ok: true };
   }
-  const message =
-    `MuseScore のバージョン不一致: 型は ${want.major}.${want.minor} (${generatedFrom.tag}) 向けですが、` +
-    `実行中は ${have.major}.${have.minor} です。API/enum メンバが一致しない可能性があります。`;
-  return { ok: false, message, want, have };
-}
-
-/** バージョン不一致なら例外を投げる（{@link checkHostVersion} の throw 版）。 */
-export function assertHostVersion(host: MuseScore): void {
-  const check = checkHostVersion(host);
-  if (!check.ok) {
-    throw new Error(check.message);
-  }
+  return { ok: false, want: { ...want, tag: generatedFrom.tag }, have };
 }
 
 /**

@@ -53,7 +53,11 @@ export function lintCurrentScore(host: MuseScore, settings: Settings, measure: b
   const version = helpers.checkVersion();
   const diagnostics: Array<HostDiagnostic> = [];
   if (!version.ok) {
-    diagnostics.push({ id: "internal-version-mismatch", message: version.message, measure: 0 });
+    const { want, have } = version;
+    const message =
+      `MuseScore のバージョン不一致: 型は ${want.major}.${want.minor} (${want.tag}) 向けですが、` +
+      `実行中は ${have.major}.${have.minor} です。API/enum メンバが一致しない可能性があります。`;
+    diagnostics.push({ id: "internal-version-mismatch", message, measure: 0 });
   }
   for (const serial of unreadMeasures) {
     diagnostics.push({

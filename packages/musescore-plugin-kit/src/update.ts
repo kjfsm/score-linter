@@ -1,8 +1,6 @@
 /**
- * セマンティックバージョンの比較ユーティリティ。
- *
- * QML 側はネットワーク I/O（GitHub API から tag_name を取得）だけを担い、
- * バージョン判定ロジックはここに集約して vitest でテスト可能にする。
+ * GitHub Releases を使った更新の確認。通信は QML の XMLHttpRequest が行い、ここは URL と応答の解釈を持つ。
+ * 表示する文はプラグインが決めるので、結果の値だけを返す。
  */
 
 /** "v2.1.6" や " 2.1.6 " のような表記から数値コンポーネントを取り出す。 */
@@ -56,4 +54,37 @@ export function isNewerVersion(current: string, latest: string): boolean {
     return false;
   }
   return compareVersions(current, latest) < 0;
+}
+
+export function releasesApiUrl(repoSlug: string): string {
+  return `https://api.github.com/repos/${repoSlug}/releases/latest`;
+}
+
+export type ReleaseCheck =
+  | { state: "available" | "upToDate"; latestVersion: string }
+  | { state: "error"; reason: "http" | "invalid-response" | "no-tag" };
+
+/** `releasesApiUrl` の応答を読む。予測される失敗なので throw しない。 */
+export function readLatestRelease(
+  status: number,
+  body: string,
+  currentVersion: string,
+): ReleaseCheck {
+  if (status !== 200) {
+    return { state: "error", reason: "http" };
+  }
+  let tag: string;
+  try {
+    const data = JSON.parse(body) as { tag_name?: unknown } | null;
+    tag = typeof data?.tag_name === "string" ? data.tag_name : "";
+  } catch {
+    return { state: "error", reason: "invalid-response" };
+  }
+  if (tag.length === 0) {
+    return { state: "error", reason: "no-tag" };
+  }
+  return {
+    state: isNewerVersion(currentVersion, tag) ? "available" : "upToDate",
+    latestVersion: tag,
+  };
 }

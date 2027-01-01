@@ -226,7 +226,7 @@ MuseScore {
     }
 
     // ─── アップデート確認 ───────────────────────────────────────────────────
-    // 通信は QML の XMLHttpRequest、応答の解釈は Bundle.api.readLatestRelease（テストできる側）が持つ。
+    // 通信は QML の XMLHttpRequest、応答の解釈は Bundle.api.readUpdate（テストできる側）が持つ。
     function showUpdate(view) {
         plugin.updateState = view.state;
         plugin.latestVersion = view.latestVersion;
@@ -244,7 +244,7 @@ MuseScore {
             req.setRequestHeader("User-Agent", "score-linter");
             req.onreadystatechange = function() {
                 if (req.readyState !== XMLHttpRequest.DONE) return;
-                showUpdate(Bundle.api.readLatestRelease(req.status, req.responseText, plugin.pluginVersion));
+                showUpdate(Bundle.api.readUpdate(req.status, req.responseText, plugin.pluginVersion));
             };
             req.send();
         } catch (e) {

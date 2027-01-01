@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { MuseScore } from "../src/api/index.ts";
 import { generatedFrom } from "../src/api/index.ts";
-import { assertHostVersion, checkHostVersion, definePlugin, strictEnum } from "../src/plugin.ts";
+import { checkHostVersion, definePlugin, strictEnum } from "../src/plugin.ts";
 
 // generatedFrom.tag（例 "v4.7.3"）から major/minor を取り出す。
 const m = /v?(\d+)\.(\d+)/.exec(generatedFrom.tag);
@@ -25,45 +25,41 @@ describe("definePlugin", () => {
     expect(run).toHaveBeenCalledWith(host);
   });
 
-  it("logs (not throws) on mismatch by default", () => {
-    const host = mockHost(MAJOR - 1, MINOR);
+  it("calls onVersionMismatch and still runs", () => {
+    const host = mockHost(MAJOR, MINOR + 1);
     const run = vi.fn();
-    definePlugin({ run })(host);
-    expect(host.log).toHaveBeenCalledOnce();
+    const onVersionMismatch = vi.fn();
+    definePlugin({ run, onVersionMismatch })(host);
+    expect(onVersionMismatch).toHaveBeenCalledWith(
+      expect.objectContaining({ have: { major: MAJOR, minor: MINOR + 1 } }),
+      host,
+    );
     expect(run).toHaveBeenCalledOnce();
   });
 
-  it("throws before run when onVersionMismatch is 'throw'", () => {
-    const host = mockHost(MAJOR, MINOR + 1);
+  it("does not run when onVersionMismatch throws", () => {
     const run = vi.fn();
-    expect(() => definePlugin({ run, onVersionMismatch: "throw" })(host)).toThrow(
-      /バージョン不一致/,
+    const onVersionMismatch = () => {
+      throw new Error("unsupported");
+    };
+    expect(() => definePlugin({ run, onVersionMismatch })(mockHost(MAJOR + 1, MINOR))).toThrow(
+      "unsupported",
     );
     expect(run).not.toHaveBeenCalled();
   });
-
-  it("ignores mismatch when onVersionMismatch is 'ignore'", () => {
-    const host = mockHost(MAJOR + 1, MINOR);
-    definePlugin({ run: vi.fn(), onVersionMismatch: "ignore" })(host);
-    expect(host.log).not.toHaveBeenCalled();
-  });
 });
 
-describe("checkHostVersion / assertHostVersion", () => {
+describe("checkHostVersion", () => {
   it("ok when major/minor match", () => {
-    const host = mockHost(MAJOR, MINOR);
-    expect(checkHostVersion(host).ok).toBe(true);
-    expect(() => assertHostVersion(host)).not.toThrow();
+    expect(checkHostVersion(mockHost(MAJOR, MINOR)).ok).toBe(true);
   });
 
-  it("not ok with a message on mismatch", () => {
-    const host = mockHost(MAJOR, MINOR + 1);
-    const check = checkHostVersion(host);
-    expect(check.ok).toBe(false);
-    if (!check.ok) {
-      expect(check.message).toMatch(/バージョン不一致/);
-    }
-    expect(() => assertHostVersion(host)).toThrow(/バージョン不一致/);
+  it("returns both versions on mismatch", () => {
+    expect(checkHostVersion(mockHost(MAJOR, MINOR + 1))).toEqual({
+      ok: false,
+      want: { major: MAJOR, minor: MINOR, tag: generatedFrom.tag },
+      have: { major: MAJOR, minor: MINOR + 1 },
+    });
   });
 });
 

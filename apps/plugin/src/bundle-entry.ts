@@ -1,5 +1,7 @@
+import { releasesApiUrl } from "@score-linter/musescore-plugin-kit";
+
 import { app, formatForCopy, selectionFor } from "./lint.ts";
-import { createSnapshotSession, readLatestRelease, releasesApiUrl, runLint } from "./session.ts";
+import { createSnapshotSession, readUpdate, runLint } from "./session.ts";
 
 export const loadSettings = app.parseSettings;
 export const serializeSettings = app.serializeSettings;
@@ -13,11 +15,4 @@ export function ruleCatalog() {
   return app.catalog;
 }
 
-export {
-  createSnapshotSession,
-  formatForCopy,
-  readLatestRelease,
-  releasesApiUrl,
-  runLint,
-  selectionFor,
-};
+export { createSnapshotSession, formatForCopy, readUpdate, releasesApiUrl, runLint, selectionFor };

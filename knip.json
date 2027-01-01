@@ -9,7 +9,7 @@
       "project": ["src/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts", "qjs/**/*.ts"]
     },
     "packages/musescore-plugin-kit": {
-      "project": ["src/**/*.ts", "tests/**/*.ts"]
+      "project": ["src/**/*.ts", "node/**/*.ts", "tests/**/*.ts"]
     },
     "tools/musescore-api-types-generator": {
       "entry": ["scripts/*.ts"],
