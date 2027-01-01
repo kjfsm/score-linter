@@ -1,7 +1,6 @@
 import type { VoiceEvent } from "@score-linter/score-model";
 
 import { defineRule } from "../engine.ts";
-import { topTempos } from "./support/tempo.ts";
 
 export const openingTempo = defineRule({
   id: "opening-tempo",
@@ -40,7 +39,7 @@ export const openingTempo = defineRule({
       return;
     }
     const { tick } = first;
-    if (!topTempos(score).some((t) => t.tick <= tick)) {
+    if (!score.tempos.some((t) => t.tick <= tick)) {
       report({ at: first, messageId: "missing" });
     }
   },

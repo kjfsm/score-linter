@@ -1,7 +1,7 @@
 import type { Measure, Tempo } from "@score-linter/score-model";
 
 import { defineRule } from "../engine.ts";
-import { topTempos } from "./support/tempo.ts";
+import { mainTempo, temposByTick } from "./support/tempo.ts";
 
 export const tempoBarline = defineRule({
   id: "tempo-barline",
@@ -57,11 +57,8 @@ export const tempoBarline = defineRule({
     };
 
     let previous: Tempo | null = null;
-    for (const tempo of topTempos(score)) {
+    for (const tempo of temposByTick(score).map(mainTempo)) {
       const last: Tempo | null = previous;
-      if (last?.tick === tempo.tick) {
-        continue;
-      }
       previous = tempo;
       if (!last || (tempo.bpm !== null && tempo.bpm === last.bpm)) {
         continue;
