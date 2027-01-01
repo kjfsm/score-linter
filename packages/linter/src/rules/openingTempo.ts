@@ -1,8 +1,6 @@
-import { annotationsAffecting, firstEventTick } from "@score-linter/score-model";
+import type { VoiceEvent } from "@score-linter/score-model";
 
 import { defineRule } from "../engine.ts";
-import { ofKind } from "./support/common.ts";
-import { TOP_STAFF } from "./support/tempo.ts";
 
 export const openingTempo = defineRule({
   id: "opening-tempo",
@@ -30,14 +28,19 @@ export const openingTempo = defineRule({
     ],
   },
   run({ score, report }) {
-    const first = firstEventTick(score, TOP_STAFF);
-    if (first === null) {
+    let first: VoiceEvent | null = null;
+    for (const { events } of score.staves[0]?.voices ?? []) {
+      const head = events[0];
+      if (head && (!first || head.tick < first.tick)) {
+        first = head;
+      }
+    }
+    if (!first) {
       return;
     }
-    const tempos = ofKind(annotationsAffecting(score, TOP_STAFF), "tempo");
-    if (tempos.some((a) => a.tick <= first)) {
-      return;
+    const { tick } = first;
+    if (!score.tempos.some((t) => t.tick <= tick)) {
+      report({ at: first, messageId: "missing" });
     }
-    report({ at: { staff: TOP_STAFF, measure: 1, tick: first }, messageId: "missing" });
   },
 });

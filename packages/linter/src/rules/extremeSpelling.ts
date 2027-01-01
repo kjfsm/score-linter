@@ -1,7 +1,7 @@
-import { keyAt, tpcToName } from "@score-linter/score-model";
+import { tpcToName } from "@score-linter/score-model";
 
 import { defineRule } from "../engine.ts";
-import { chordsInOrder, keyLabel } from "./support/spelling.ts";
+import { keyLabel } from "./support/spelling.ts";
 
 /**
  * 調号から五度圏でこれより離れた綴りは、異名同音で書いたほうが読みやすい。5 にすると、
@@ -21,7 +21,8 @@ export const extremeSpelling = defineRule({
   },
   options: {},
   messages: {
-    far: "{name} は調号（{key}）から遠い綴りです。異名同音で書くと読みやすくなります",
+    far: ({ name, key }: { name: string; key: string }) =>
+      `${name} は調号（${key}）から遠い綴りです。異名同音で書くと読みやすくなります`,
   },
   examples: {
     invalid: [
@@ -42,30 +43,34 @@ export const extremeSpelling = defineRule({
     ],
   },
   run({ score, report }) {
-    for (const { index: staff } of score.staves) {
+    for (const staff of score.staves) {
       const seen = new Set<string>();
-      for (const { chord } of chordsInOrder(score, [staff])) {
-        const key = keyAt(score, staff, chord.tick);
-        if (key === null) {
+      let nextKey = 0;
+      let fifths: number | null = null;
+      for (const chord of staff.chords) {
+        for (; (staff.keySignatures[nextKey]?.tick ?? Infinity) <= chord.tick; nextKey++) {
+          fifths = staff.keySignatures[nextKey]!.fifths;
+        }
+        if (fifths === null) {
           continue;
         }
-        // 調の幹音は tpc で 13+key（F の位置）から 19+key（B の位置）に並ぶ
-        const low = 13 + key - SPELLING_REACH;
-        const high = 19 + key + SPELLING_REACH;
-        for (const note of chord.notes) {
-          if (note.tpc >= low && note.tpc <= high) {
+        // 調の幹音は tpc で 13+fifths（F の位置）から 19+fifths（B の位置）に並ぶ
+        const low = 13 + fifths - SPELLING_REACH;
+        const high = 19 + fifths + SPELLING_REACH;
+        for (const { tpc } of chord.notes) {
+          if (tpc >= low && tpc <= high) {
             continue;
           }
-          const dedupe = `${chord.measure}:${note.tpc}`;
+          const dedupe = `${chord.measure.serial}:${tpc}`;
           if (seen.has(dedupe)) {
             continue;
           }
           seen.add(dedupe);
           report({
-            at: { staff, measure: chord.measure, tick: chord.tick },
+            at: chord,
             messageId: "far",
-            data: { name: tpcToName(note.tpc), key: keyLabel(key) },
-            detail: { tpc: note.tpc, fifths: key },
+            data: { name: tpcToName(tpc), key: keyLabel(fifths) },
+            detail: { tpc, fifths },
           });
         }
       }

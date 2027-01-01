@@ -140,21 +140,21 @@ pnpm monorepo です。ビルド・テスト・リリースは Turborepo + Chang
 ルールは MuseScore を知らず、`score-model` の `Score` だけを見ます。同じ `Score` を MuseScore からも
 MusicXML からも組み立てられるので、QML プラグイン・CLI・Web 版のどれからでも同じルールが動きます。
 
-| 場所                                  | 中身                                                                                |
-| ------------------------------------- | ----------------------------------------------------------------------------------- |
-| `apps/plugin`                         | MuseScore プラグイン（QML と、esbuild で作る ES2017 のバンドル）                    |
-| `apps/cli`                            | `score-lint` コマンド（MusicXML / .mxl）                                            |
-| `apps/web`                            | ブラウザ完結の Web 版（Cloudflare Workers の static assets）                        |
-| `packages/score-model`                | ソースに依存しない楽譜モデル（Score）・問い合わせ関数・注記の解釈・テスト用ビルダー |
-| `packages/reader-musicxml`            | MusicXML / .mxl → Score                                                             |
-| `packages/reader-musescore`           | 実行中の MuseScore → Score                                                          |
-| `packages/linter`                     | ルールの定義（`defineRule`）・エンジン（`createLinter`）・組み込みのルール          |
-| `packages/lint-app`                   | 設定・並べ替え・件数・出力の整形・スナップショットの書き手（ホスト共通）            |
-| `packages/musescore-plugin-kit`       | MuseScore プラグイン API の型とヘルパ                                               |
-| `tools/musescore-api-types-generator` | MuseScore の C++ ヘッダから `musescore-plugin-kit` の型を生成する                   |
-| `tools/rule-docs`                     | ルールの `meta` から README の「チェック項目」表を作る（`pnpm docs:rules`）         |
-| `tools/bench`                         | 手元で回すベンチマーク（`pnpm bench`）                                              |
-| `scripts/`                            | CI 用の補助スクリプト                                                               |
+| 場所                                  | 中身                                                                             |
+| ------------------------------------- | -------------------------------------------------------------------------------- |
+| `apps/plugin`                         | MuseScore プラグイン（QML と、esbuild で作る ES2017 のバンドル）                 |
+| `apps/cli`                            | `score-lint` コマンド（MusicXML / .mxl）                                         |
+| `apps/web`                            | ブラウザ完結の Web 版（Cloudflare Workers の static assets）                     |
+| `packages/score-model`                | ソースに依存しない楽譜モデル（ScoreData と Score）・注記の解釈・テスト用ビルダー |
+| `packages/reader-musicxml`            | MusicXML / .mxl → ScoreData                                                      |
+| `packages/reader-musescore`           | 実行中の MuseScore → ScoreData                                                   |
+| `packages/linter`                     | ルールの定義（`defineRule`）・エンジン（`createLinter`）・組み込みのルール       |
+| `packages/lint-app`                   | 設定・並べ替え・件数・出力の整形・スナップショットの書き手（ホスト共通）         |
+| `packages/musescore-plugin-kit`       | MuseScore プラグイン API の型とヘルパ                                            |
+| `tools/musescore-api-types-generator` | MuseScore の C++ ヘッダから `musescore-plugin-kit` の型を生成する                |
+| `tools/rule-docs`                     | ルールの `meta` から README の「チェック項目」表を作る（`pnpm docs:rules`）      |
+| `tools/bench`                         | 手元で回すベンチマーク（`pnpm bench`）                                           |
+| `scripts/`                            | CI 用の補助スクリプト                                                            |
 
 ## 使い方
 
@@ -237,9 +237,9 @@ fixture を突き合わせるテスト（`apps/plugin/tests/conformance.test.ts`
 - `tempo-without-bpm` は、MuseScore が書き出した MusicXML ではほぼ発火しません。書き出し時に
   テンポ表記へ `<sound tempo>` を必ず付けるためです。逆に Sibelius / Finale などが書き出した
   「テンポ語だけで BPM を持たない」MusicXML では発火します。
-- アーティキュレーション名は英語の MuseScore 名（`Staccato` 等）になります。日本語 UI の
-  MuseScore が返す名前とは文字列が異なりますが、これを使う
-  `slur-tie-articulation-consistency` は同一 Score 内のパート間比較しかしないため判定は変わりません。
+- アーティキュレーションはどちらも共通の名前（`staccato` 等）にします。MuseScore が返す名前のうち
+  表に無いものは `other:元の名前` になりますが、これを使う `slur-tie-articulation-consistency` は
+  同一 Score 内のパート間比較しかしないため判定は変わりません。
 - `Note.line`（譜表位置）は「最上線を 0、下方向へ 1 ステップ +1」で算出します。MuseScore
   内部の採番と原点が違う可能性がありますが、これを使う `courtesy-accidental` は同一譜表内の
   一致判定しかしないため判定は変わりません。

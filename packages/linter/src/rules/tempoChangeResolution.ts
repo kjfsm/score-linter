@@ -1,9 +1,17 @@
-import type { Annotation } from "@score-linter/score-model";
-import { lastEventMeasure, stableSortBy } from "@score-linter/score-model";
+import type { Score } from "@score-linter/score-model";
 
 import { defineRule } from "../engine.ts";
-import { staffOfScope } from "./support/common.ts";
-import { bpmOf } from "./support/tempo.ts";
+
+/** 音符か休符がある最後の小節の通し番号。どちらも無ければ 0。 */
+function lastMusicMeasureOf(score: Score): number {
+  let last = 0;
+  for (const staff of score.staves) {
+    for (const { events } of staff.voices) {
+      last = Math.max(last, events[events.length - 1]?.measure.serial ?? 0);
+    }
+  }
+  return last;
+}
 
 export const tempoChangeResolution = defineRule({
   id: "tempo-change-resolution",
@@ -17,7 +25,8 @@ export const tempoChangeResolution = defineRule({
   },
   options: {},
   messages: {
-    unresolved: "テンポ変化「{label}」が a tempo 等で解除されていません",
+    unresolved: ({ label }: { label: string }) =>
+      `テンポ変化「${label}」が a tempo 等で解除されていません`,
   },
   examples: {
     invalid: [
@@ -41,51 +50,23 @@ export const tempoChangeResolution = defineRule({
     ],
   },
   run({ score, report }) {
-    // テンポの変化はシステム全体に効くので、パートをまたいで時間順に見る。
-    // 同じ tick ではテンポ表記を先に置く。
-    const events = stableSortBy(
-      score.annotations.filter((a) => a.kind === "tempo" || a.kind === "text"),
-      (a, b) => a.tick - b.tick || (a.kind === "tempo" ? 0 : 1) - (b.kind === "tempo" ? 0 : 1),
-    );
-
+    // テンポの変化はシステム全体に効くので、パートをまたいで見る
+    const resolves = [
+      ...score.tempoChanges.filter((c) => c.change === "reset"),
+      ...score.tempos.filter((t) => t.bpm !== null),
+    ];
+    const lastResolve = Math.max(...resolves.map((r) => r.tick));
     // 曲尾の rit. は a tempo を要らないので、最後の音楽小節は見ない
-    const lastMusicMeasure = lastEventMeasure(score);
-
-    const changes = (a: Annotation, change: "gradual" | "reset") =>
-      a.directives.some((d) => d.type === "tempo-change" && d.change === change);
-    const resolves = (a: Annotation) =>
-      changes(a, "reset") || (a.kind === "tempo" && bpmOf(a) !== null);
-
-    // latestResolveAfter[i] は i より後ろにある解除のうち最も遅い tick
-    const latestResolveAfter: Array<number> = [];
-    let latest = Number.NEGATIVE_INFINITY;
-    for (let i = events.length - 1; i >= 0; i--) {
-      latestResolveAfter[i] = latest;
-      if (resolves(events[i]!)) {
-        latest = Math.max(latest, events[i]!.tick);
-      }
-    }
-
-    for (let i = 0; i < events.length; i++) {
-      const ev = events[i]!;
-      if (!changes(ev, "gradual")) {
+    const lastMusicMeasure = lastMusicMeasureOf(score);
+    for (const change of score.tempoChanges) {
+      if (change.change !== "gradual" || lastResolve > change.tick) {
         continue;
       }
-      if (latestResolveAfter[i]! > ev.tick) {
+      if (lastMusicMeasure > 0 && change.measure.serial >= lastMusicMeasure) {
         continue;
       }
-      if (lastMusicMeasure > 0 && ev.measure >= lastMusicMeasure) {
-        continue;
-      }
-
-      const label = ev.text.trim();
-      const staff = staffOfScope(score, ev.scope);
-      report({
-        at: { ...(staff !== undefined ? { staff } : {}), measure: ev.measure, tick: ev.tick },
-        messageId: "unresolved",
-        data: { label },
-        detail: { label },
-      });
+      const label = change.text.trim();
+      report({ at: change, messageId: "unresolved", data: { label }, detail: { label } });
     }
   },
 });

@@ -1,7 +1,5 @@
-import { measureAt } from "@score-linter/score-model";
-
 import { defineRule } from "../engine.ts";
-import { restOnlyEndpoints } from "./support/common.ts";
+import { restOnlyEndpoints, ticksOfSpan } from "./support/common.ts";
 
 export const slurOnRest = defineRule({
   id: "slur-on-rest",
@@ -15,7 +13,7 @@ export const slurOnRest = defineRule({
   },
   options: {},
   messages: {
-    onRest: "スラーの{endpoint}端点が休符上にあります",
+    onRest: ({ endpoint }: { endpoint: string }) => `スラーの${endpoint}端点が休符上にあります`,
   },
   examples: {
     invalid: [
@@ -37,13 +35,15 @@ export const slurOnRest = defineRule({
     ],
   },
   run({ score, report }) {
-    for (const hit of restOnlyEndpoints(score, score.slurs, "slur")) {
-      report({
-        at: { staff: hit.staff, measure: measureAt(score, hit.tick)?.serial ?? 0, tick: hit.tick },
-        messageId: "onRest",
-        data: { endpoint: hit.endpoint },
-        detail: hit.detail,
-      });
+    for (const staff of score.staves) {
+      for (const { at, endpoint, span } of restOnlyEndpoints(staff, staff.slurs)) {
+        report({
+          at,
+          messageId: "onRest",
+          data: { endpoint },
+          detail: { kind: "slur", ...ticksOfSpan(span) },
+        });
+      }
     }
   },
 });

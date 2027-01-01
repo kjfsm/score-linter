@@ -1,5 +1,5 @@
+import type { PartGroup } from "./data.ts";
 import { stableSortBy } from "./sort.ts";
-import type { PartGroup } from "./types.ts";
 
 /**
  * 括弧の並びの約束。どの reader から来た Score でも `partGroups` の意味が揃うよう、

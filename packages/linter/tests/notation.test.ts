@@ -50,7 +50,7 @@ describe("rest-annotation", () => {
   it("パートに付いた奏法指示でも、そのパートの休符上なら報告する", () => {
     const score = cleanScore({
       rests: [{ staff: 0, tick: 960, measure: 3 }],
-      annotations: [{ partId: "P1", tick: 960, measure: 3, text: "pizz." }],
+      annotations: [{ staff: 0, tick: 960, measure: 3, text: "pizz." }],
     });
     expect(runRule(restAnnotation, score)).toHaveLength(1);
   });

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { ReportedIssue } from "@score-linter/lint-app";
 import { defineRule } from "@score-linter/linter";
 import type { Rule, RuleTier } from "@score-linter/linter";
-import type { Score } from "@score-linter/score-model";
+import type { ScoreData } from "@score-linter/score-model";
 import { describe, expect, it } from "vite-plus/test";
 
 import { EXIT_ERROR, EXIT_ISSUES, EXIT_OK, meetsThreshold, run } from "../src/run.ts";
@@ -59,8 +59,9 @@ function always(id: string, tier: RuleTier): Rule {
     meta: { name: id, description: "", category: "notation", severity: "info", tier },
     options: {},
     messages: { id },
-    run({ report }) {
-      report({ at: { measure: 0, tick: 0 }, messageId: "id" });
+    run({ score, report }) {
+      const at = { staff: null, measure: score.measures[0]!, tick: 0 };
+      report({ at, messageId: "id" });
     },
   });
 }
@@ -148,7 +149,7 @@ describe("run: 解析結果", () => {
     for (const flag of ["--dump-score", "--dump-ir"]) {
       const r = invoke([flag, "duet.musicxml"]);
       expect(r.code).toBe(EXIT_OK);
-      const score = JSON.parse(r.out) as Score;
+      const score = JSON.parse(r.out) as ScoreData;
       expect(score.parts.map((p) => p.name)).toEqual(["Violin I", "Violin II"]);
       expect(score.staves[0]?.voices[0]?.events.some((e) => e.type === "chord")).toBe(true);
     }

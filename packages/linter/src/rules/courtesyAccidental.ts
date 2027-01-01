@@ -1,5 +1,4 @@
-import type { Chord } from "@score-linter/score-model";
-import { stableSortBy, tpcToAlter, tpcToName } from "@score-linter/score-model";
+import { tpcToAlter, tpcToName } from "@score-linter/score-model";
 
 import { defineRule } from "../engine.ts";
 
@@ -32,8 +31,8 @@ export const courtesyAccidental = defineRule({
   },
   options: {},
   messages: {
-    suggest:
-      "{note} に親切のための{alter}を補うとよいかもしれません（前の小節で{previousAlter}が付いていた音）",
+    suggest: (d: { note: string; alter: string; previousAlter: string }) =>
+      `${d.note} に親切のための${d.alter}を補うとよいかもしれません（前の小節で${d.previousAlter}が付いていた音）`,
   },
   examples: {
     invalid: [
@@ -77,40 +76,27 @@ export const courtesyAccidental = defineRule({
     // 前の小節で臨時記号が付いた音が、小節線で打ち消されたあと記号なしで再び現れるなら、
     // 出版譜の慣習では念のための臨時記号を補う。
     for (const staff of score.staves) {
-      const placed: Array<{ chord: Chord; voice: number }> = [];
-      staff.voices.forEach((v, voice) => {
-        for (const e of v.events) {
-          if (e.type === "chord") {
-            placed.push({ chord: e, voice });
-          }
-        }
-      });
-      const chords = stableSortBy(
-        placed,
-        (a, b) =>
-          a.chord.measure - b.chord.measure || a.chord.tick - b.chord.tick || a.voice - b.voice,
-      );
       const lastExplicit = new Map<number, { measure: number; alter: number }>();
       const suggested = new Set<string>();
-
-      for (const { chord } of chords) {
+      for (const chord of staff.chords) {
+        const measure = chord.measure.serial;
         for (const note of chord.notes) {
           const alter = tpcToAlter(note.tpc);
           if (note.accidentalShown) {
-            lastExplicit.set(note.line, { measure: chord.measure, alter });
+            lastExplicit.set(note.line, { measure, alter });
             continue;
           }
           const prev = lastExplicit.get(note.line);
-          if (!prev || prev.measure !== chord.measure - 1 || prev.alter === alter) {
+          if (!prev || prev.measure !== measure - 1 || prev.alter === alter) {
             continue;
           }
-          const key = `${note.line}:${chord.measure}`;
+          const key = `${note.line}:${measure}`;
           if (suggested.has(key)) {
             continue;
           }
           suggested.add(key);
           report({
-            at: { staff: staff.index, measure: chord.measure, tick: chord.tick },
+            at: chord,
             messageId: "suggest",
             data: {
               note: tpcToName(note.tpc),

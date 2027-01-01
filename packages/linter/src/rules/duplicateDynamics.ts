@@ -1,9 +1,8 @@
-import type { Annotation } from "@score-linter/score-model";
-import { hairpinsOn, normalizeText, stableSortBy } from "@score-linter/score-model";
+import type { Dynamic, Measure } from "@score-linter/score-model";
+import { normalizeText } from "@score-linter/score-model";
 
 import { defineRule } from "../engine.ts";
-import { directiveOf } from "./support/common.ts";
-import { dynamicsOn } from "./support/dynamics.ts";
+import type { MessageFormat } from "../types.ts";
 
 // sf と rf はアクセントとして続けて使われることが多い
 const CONSECUTIVE_ALLOWED = new Set(["sf", "rf"]);
@@ -20,7 +19,8 @@ export const duplicateDynamics = defineRule({
   },
   options: {},
   messages: {
-    repeated: "{text} が変化なく連続しています（前回: {{measure:previousMeasure}}）",
+    repeated: ({ text, previous }: { text: string; previous: Measure }, f: MessageFormat) =>
+      `${text} が変化なく連続しています（前回: ${f.measure(previous)}）`,
   },
   examples: {
     invalid: [
@@ -45,29 +45,28 @@ export const duplicateDynamics = defineRule({
     ],
   },
   run({ score, report }) {
-    for (const { index: staff } of score.staves) {
-      const hairpins = hairpinsOn(score, staff);
-      let previous: Annotation | null = null;
+    for (const staff of score.staves) {
+      let previous: Dynamic | null = null;
       // 記号（mark）ではなくテキスト全体で比べる。「f」のあとの「più f」は変化である。
-      for (const a of stableSortBy(dynamicsOn(score, staff), (x, y) => x.tick - y.tick)) {
-        const text = normalizeText(a.text);
-        const prev: Annotation | null = previous;
-        previous = a;
+      for (const dynamic of staff.dynamics) {
+        const text = normalizeText(dynamic.text);
+        const prev: Dynamic | null = previous;
+        previous = dynamic;
         if (!prev || text === "" || text !== normalizeText(prev.text)) {
           continue;
         }
-        const dynamic = directiveOf(a, "dynamic");
-        if (dynamic && dynamic.modifier === "" && CONSECUTIVE_ALLOWED.has(dynamic.mark)) {
+        const { mark, modifier } = dynamic;
+        if (mark !== null && modifier === "" && CONSECUTIVE_ALLOWED.has(mark)) {
           continue;
         }
-        if (hairpins.some((h) => h.startTick >= prev.tick && h.startTick < a.tick)) {
+        if (staff.hairpins.some((h) => h.start.tick >= prev.tick && h.start.tick < dynamic.tick)) {
           continue;
         }
         report({
-          at: { staff, measure: a.measure, tick: a.tick },
+          at: dynamic,
           messageId: "repeated",
-          data: { text: a.text || "(同一)" },
-          detail: { previousMeasure: prev.measure },
+          data: { text: dynamic.text, previous: prev.measure },
+          detail: { previousMeasure: prev.measure.serial },
         });
       }
     }

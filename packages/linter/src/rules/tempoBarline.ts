@@ -1,8 +1,7 @@
-import { annotationsAffecting, stableSortBy } from "@score-linter/score-model";
+import type { Measure, Tempo } from "@score-linter/score-model";
 
 import { defineRule } from "../engine.ts";
-import { ofKind } from "./support/common.ts";
-import { bpmOf, TOP_STAFF } from "./support/tempo.ts";
+import { mainTempo, temposByTick } from "./support/tempo.ts";
 
 export const tempoBarline = defineRule({
   id: "tempo-barline",
@@ -16,7 +15,7 @@ export const tempoBarline = defineRule({
   },
   options: {},
   messages: {
-    missing: "テンポ変更（{text}）の前の小節に複縦線がありません",
+    missing: ({ text }: { text: string }) => `テンポ変更（${text}）の前の小節に複縦線がありません`,
   },
   examples: {
     invalid: [
@@ -44,54 +43,32 @@ export const tempoBarline = defineRule({
     ],
   },
   run({ score, report }) {
-    const staff = score.staves[TOP_STAFF];
+    const staff = score.staves[0];
     if (!staff) {
       return;
     }
-
-    const barlines = staff.barlines;
-    const kindByMeasure = new Map<number, string>();
-    for (const bar of barlines) {
-      kindByMeasure.set(bar.measure, bar.kind);
-    }
-
-    const seen = new Set<number>();
-    const tempos = stableSortBy(
-      ofKind(annotationsAffecting(score, TOP_STAFF), "tempo"),
-      (a, b) => a.tick - b.tick || a.measure - b.measure,
-    ).filter((a) => {
-      if (seen.has(a.tick)) {
-        return false;
+    const kindByMeasure = new Map(staff.barlines.map((b) => [b.measure, b.kind] as const));
+    const hasDoubleBefore = ({ tick }: Tempo, previous: Measure | undefined): boolean => {
+      if (previous && kindByMeasure.get(previous) === "double") {
+        return true;
       }
-      seen.add(a.tick);
-      return true;
-    });
+      const before = staff.barlines.filter((b) => b.tick < tick);
+      return before[before.length - 1]?.kind === "double";
+    };
 
-    const firstTick = tempos[0]?.tick ?? null;
-    let previousBpm: number | null = null;
-    let cursor = -1;
-    for (const tempo of tempos) {
-      const bpm = bpmOf(tempo);
-      if (tempo.tick === firstTick) {
-        previousBpm = bpm;
+    let previous: Tempo | null = null;
+    for (const tempo of temposByTick(score).map(mainTempo)) {
+      const last: Tempo | null = previous;
+      previous = tempo;
+      if (!last || (tempo.bpm !== null && tempo.bpm === last.bpm)) {
         continue;
       }
-      if (previousBpm !== null && bpm !== null && bpm === previousBpm) {
+      const previousMeasure = score.measures[tempo.measure.serial - 2];
+      if (hasDoubleBefore(tempo, previousMeasure)) {
         continue;
       }
-      previousBpm = bpm;
-
-      while (cursor + 1 < barlines.length && barlines[cursor + 1]!.tick < tempo.tick) {
-        cursor++;
-      }
-      const barBefore = cursor >= 0 ? barlines[cursor]! : null;
-      const previousMeasure = tempo.measure - 1;
-      if (kindByMeasure.get(previousMeasure) === "double" || barBefore?.kind === "double") {
-        continue;
-      }
-
       report({
-        at: { staff: TOP_STAFF, measure: previousMeasure, tick: tempo.tick },
+        at: { tick: tempo.tick, measure: previousMeasure ?? tempo.measure, staff },
         messageId: "missing",
         data: { text: tempo.text },
       });

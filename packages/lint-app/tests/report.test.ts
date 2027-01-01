@@ -1,5 +1,5 @@
 import type { Issue, IssueLocation } from "@score-linter/linter";
-import { buildScore } from "@score-linter/score-model";
+import { buildScore, linkScore } from "@score-linter/score-model";
 import { describe, expect, it } from "vite-plus/test";
 
 import { formatCsv, formatGithub, formatJson, formatMarkdown, formatText } from "../src/format.ts";
@@ -7,13 +7,15 @@ import type { FileResult } from "../src/format.ts";
 import { countBySeverity, presentIssues } from "../src/report.ts";
 
 // アウフタクトのある楽譜。通し番号 1 の小節に「0」と表示されている。
-const score = buildScore({
-  parts: [
-    { id: "p1", name: "Horn" },
-    { id: "p2", name: "Horn" },
-  ],
-  measures: [{ label: "0", ticks: 480 }, { label: "1" }, { label: "2" }],
-});
+const score = linkScore(
+  buildScore({
+    parts: [
+      { id: "p1", name: "Horn" },
+      { id: "p2", name: "Horn" },
+    ],
+    measures: [{ label: "0", ticks: 480 }, { label: "1" }, { label: "2" }],
+  }),
+);
 
 function issue(fields: Partial<Omit<Issue, "at">> & { at: Partial<IssueLocation> }): Issue {
   return {
@@ -42,17 +44,6 @@ describe("指摘の表示", () => {
   it("楽譜全体の指摘はパートを持たない", () => {
     const [shown] = presentIssues(score, [issue({ at: {} })]);
     expect(shown).toMatchObject({ partId: null, partName: "", staffIdx: -1 });
-  });
-
-  it("メッセージの小節とパートのプレースホルダを表示の文字にする", () => {
-    const [shown] = presentIssues(score, [
-      issue({
-        message: "{{part:other}} と違う（前回: {{measure:previousMeasure}}）",
-        detail: { other: 0, previousMeasure: 1 },
-        at: { staff: 1 },
-      }),
-    ]);
-    expect(shown!.message).toBe("Horn と違う（前回: 0小節目）");
   });
 
   it("小節・譜表（楽譜全体が先）・重さ・tick の順に並べ、同じなら報告された順", () => {

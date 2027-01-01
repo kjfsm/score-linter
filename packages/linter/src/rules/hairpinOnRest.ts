@@ -1,7 +1,5 @@
-import { measureAt } from "@score-linter/score-model";
-
 import { defineRule } from "../engine.ts";
-import { restOnlyEndpoints } from "./support/common.ts";
+import { restOnlyEndpoints, ticksOfSpan } from "./support/common.ts";
 
 export const hairpinOnRest = defineRule({
   id: "hairpin-on-rest",
@@ -17,7 +15,7 @@ export const hairpinOnRest = defineRule({
   },
   options: {},
   messages: {
-    onRest: "ヘアピンの{endpoint}端点が休符上にあります",
+    onRest: ({ endpoint }: { endpoint: string }) => `ヘアピンの${endpoint}端点が休符上にあります`,
   },
   examples: {
     invalid: [
@@ -39,13 +37,15 @@ export const hairpinOnRest = defineRule({
     ],
   },
   run({ score, report }) {
-    for (const hit of restOnlyEndpoints(score, score.hairpins, "hairpin")) {
-      report({
-        at: { staff: hit.staff, measure: measureAt(score, hit.tick)?.serial ?? 0, tick: hit.tick },
-        messageId: "onRest",
-        data: { endpoint: hit.endpoint },
-        detail: hit.detail,
-      });
+    for (const staff of score.staves) {
+      for (const { at, endpoint, span } of restOnlyEndpoints(staff, staff.hairpins)) {
+        report({
+          at,
+          messageId: "onRest",
+          data: { endpoint },
+          detail: { kind: "hairpin", ...ticksOfSpan(span) },
+        });
+      }
     }
   },
 });

@@ -5,7 +5,7 @@ import { connect } from "@score-linter/musescore-plugin-kit";
 import { readMuseScore } from "@score-linter/reader-musescore";
 import { duetScore, host } from "@score-linter/reader-musescore/testing";
 import { readMusicXml } from "@score-linter/reader-musicxml";
-import type { Score } from "@score-linter/score-model";
+import type { ScoreData } from "@score-linter/score-model";
 import { describe, expect, it } from "vite-plus/test";
 
 // 実際の MuseScore のどの版とも違う値。ホストの enum 経由で解決されることを確かめる。
@@ -14,14 +14,13 @@ const duetXml = readFileSync(
   "utf8",
 );
 
-const scopeStaff = (a: Score["annotations"][number]): number =>
-  a.scope.type === "staff" ? a.scope.staff : -1;
+const scopeStaff = (a: ScoreData["annotations"][number]): number => a.staff ?? -1;
 
 /**
  * 比べる前にそろえる差は 2 つだけ。パートの id（MuseScore は並び順、MusicXML は元の id）と、
  * 注釈の並び（MuseScore はセグメントごと、MusicXML はパートごとに読む）。
  */
-function normalized(score: Score): Score {
+function normalized(score: ScoreData): ScoreData {
   const ids = new Map(score.parts.map((p, i) => [p.id, `part-${i}`]));
   const idOf = (id: string) => ids.get(id) ?? id;
   return {

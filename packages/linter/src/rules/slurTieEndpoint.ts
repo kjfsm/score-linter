@@ -1,7 +1,5 @@
-import { measureAt, slursOn, tiesOn } from "@score-linter/score-model";
-
 import { defineRule } from "../engine.ts";
-import { staffChords, tieEnds } from "./support/common.ts";
+import { isTiedFromPrevious, isTiedToNext, ticksOfSpan } from "./support/common.ts";
 
 export const slurTieEndpoint = defineRule({
   id: "slur-tie-endpoint",
@@ -47,38 +45,26 @@ export const slurTieEndpoint = defineRule({
     ],
   },
   run({ score, report }) {
-    for (const { index: staff } of score.staves) {
-      if (tiesOn(score, staff).length === 0) {
-        continue;
-      }
-      const chords = staffChords(score, staff);
-      const ties = tieEnds(score, staff);
-      for (const slur of slursOn(score, staff)) {
+    for (const staff of score.staves) {
+      for (const slur of staff.slurs) {
+        const { start, end } = slur;
         // 単一音のスラーは slur-single-note が受け持つ
-        if (slur.startTick === slur.endTick) {
+        if (start.tick === end.tick) {
           continue;
         }
-        const first = chords.at(slur.voice, slur.startTick);
-        const last = chords.at(slur.voice, slur.endTick);
-        const at = (tick: number) => ({
-          staff,
-          measure: measureAt(score, tick)?.serial ?? 0,
-          tick,
-        });
-        const detail = { startTick: slur.startTick, endTick: slur.endTick };
         // 和音の一部だけがタイで続くなら、残りの音はそこで新しく弾かれる
-        if (first && ties.allContinued(slur.voice, first)) {
+        if (start.chord && isTiedFromPrevious(start.chord)) {
           report({
-            at: at(slur.startTick),
+            at: start,
             messageId: "startsOnContinuation",
-            detail: { ...detail, endpoint: "start" },
+            detail: { ...ticksOfSpan(slur), endpoint: "start" },
           });
         }
-        if (last && ties.allContinuing(slur.voice, last)) {
+        if (end.chord && isTiedToNext(end.chord)) {
           report({
-            at: at(slur.endTick),
+            at: end,
             messageId: "endsInsideTie",
-            detail: { ...detail, endpoint: "end" },
+            detail: { ...ticksOfSpan(slur), endpoint: "end" },
           });
         }
       }
