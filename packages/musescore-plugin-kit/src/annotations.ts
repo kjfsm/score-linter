@@ -1,4 +1,4 @@
-import type { EngravingItem } from "./api/index.ts";
+import type { ScoreItem } from "./items.ts";
 import { trackToStaffIdx } from "./tracks.ts";
 
 type AnnotationWithTextProps = {
@@ -11,7 +11,7 @@ type AnnotationWithTextProps = {
  * Returns the annotation's display text with HTML tags stripped and whitespace trimmed.
  * Falls back to `text` if `plainText` is unavailable.
  */
-export function getAnnotationText(ann: EngravingItem): string {
+export function getAnnotationText(ann: ScoreItem): string {
   const a = ann as unknown as AnnotationWithTextProps;
   const raw =
     typeof a.plainText === "string" ? a.plainText : typeof a.text === "string" ? a.text : "";
@@ -22,7 +22,7 @@ export function getAnnotationText(ann: EngravingItem): string {
  * Resolves the staff index for an annotation.
  * Returns -1 for global (score-wide) annotations.
  */
-export function getAnnotationStaffIdx(ann: EngravingItem): number {
+export function getAnnotationStaffIdx(ann: ScoreItem): number {
   const track = (ann as unknown as AnnotationWithTextProps).track;
   if (typeof track === "number" && track >= 0) {
     return trackToStaffIdx(track);

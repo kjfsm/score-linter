@@ -1,5 +1,5 @@
 import type {
-  EngravingItem,
+  ScoreItem,
   Measure as MsMeasure,
   Score as MsScore,
   PlayingTechniqueTypeName,
@@ -140,9 +140,7 @@ const TECHNIQUE_BY_PLAY_TECH: Partial<Record<PlayingTechniqueTypeName, Technique
   SulTasto: "sul-tasto",
 };
 
-function hintsOf(ann: EngravingItem, helpers: ConnectedHelpers): AnnotationHints | null {
-  // 要素の述語はどれも EngravingItem への型ガードなので、偽の枝で ann が never に狭まる。
-  // playTechType を読む枝を先に置く。
+function hintsOf(ann: ScoreItem, helpers: ConnectedHelpers): AnnotationHints | null {
   if (isPlayTechAnnotation(ann)) {
     const name = helpers.playingTechniqueTypeName(ann.playTechType);
     const technique = name === null ? undefined : TECHNIQUE_BY_PLAY_TECH[name];
@@ -173,7 +171,8 @@ function readAnnotations(
   builder: ScoreBuilder,
 ): void {
   const at = { measure, tick: seg.tick };
-  for (const ann of seg.annotations ?? []) {
+  const annotations: ReadonlyArray<ScoreItem> = seg.annotations ?? [];
+  for (const ann of annotations) {
     const raw = getAnnotationText(ann);
     if (raw.length === 0) {
       continue;
@@ -200,7 +199,7 @@ function spanOf(spanner: Spanner, measure: number): { start: At; end: At } {
 
 // elementAt は QML と C++ の境界を越えるので 1 track につき 1 回に抑える（走査時間は
 // ほぼこの呼び出し回数で決まる）。配列を毎回作ると GC が増えるので使い回す。走査は同期で再入しない。
-const trackElements: Array<EngravingItem | null> = [null, null, null, null];
+const trackElements: Array<ScoreItem | null> = [null, null, null, null];
 
 function readStaff(
   seg: Segment,
@@ -309,7 +308,8 @@ export function readMuseScore(helpers: ConnectedHelpers, msScore: MsScore): Muse
       for (let seg: Segment | null = m.firstSegment; seg; seg = seg.nextInMeasure) {
         readAnnotations(seg, serial, helpers, builder);
         const fermataTracks = new Set<number>();
-        for (const ann of seg.annotations ?? []) {
+        const annotations: ReadonlyArray<ScoreItem> = seg.annotations ?? [];
+        for (const ann of annotations) {
           if (isFermata(ann)) {
             fermataTracks.add(ann.track);
           }
