@@ -3,7 +3,7 @@ import { normalizeText } from "@score-linter/score-model";
 
 import { defineRule } from "../engine.ts";
 import type { MessageFormat } from "../types.ts";
-import { topTempos } from "./support/tempo.ts";
+import { mainTempo, temposByTick } from "./support/tempo.ts";
 
 export const duplicateTempo = defineRule({
   id: "duplicate-tempo",
@@ -65,31 +65,45 @@ export const duplicateTempo = defineRule({
     const anyBetween = (places: ReadonlyArray<Place>, from: number, to: number) =>
       places.some((p) => p.tick >= from && p.tick < to);
 
-    const top = score.staves[0] ?? null;
+    // 楽譜全体に付いた表記は最上段に描かれるので、最上段に付いたものと同じに扱う
+    const sameStaff = (a: Tempo, b: Tempo) => (a.staff?.index ?? 0) === (b.staff?.index ?? 0);
+
     let previous: Tempo | null = null;
-    for (const tempo of topTempos(score)) {
-      const { bpm, text, word } = tempo;
-      const at = { tick: tempo.tick, measure: tempo.measure, staff: top };
-      const prev: Tempo | null = previous;
-      if (prev && prev.tick === tempo.tick) {
-        if (bpm !== null && prev.bpm !== null && bpm !== prev.bpm) {
+    for (const group of temposByTick(score)) {
+      group.forEach((tempo, i) => {
+        const { bpm, text } = tempo;
+        const before = group.slice(0, i);
+        const otherBpm = before.map((t) => t.bpm).find((b) => b !== null && b !== bpm) ?? null;
+        if (bpm !== null && otherBpm !== null) {
           report({
-            at,
+            at: tempo,
             messageId: "conflicting",
-            data: { previousBpm: prev.bpm, bpm },
-            detail: { bpms: [prev.bpm, bpm] },
+            data: { previousBpm: otherBpm, bpm },
+            detail: { bpms: [otherBpm, bpm] },
           });
-        } else if (bpm === prev.bpm && normalizeText(text) === normalizeText(prev.text)) {
+          return;
+        }
+        // パートごとに同じ表記を書くのは重複ではないので、同じ譜表の中だけで比べる
+        const stacked = before.some(
+          (t) =>
+            sameStaff(t, tempo) &&
+            t.bpm === bpm &&
+            normalizeText(t.text) === normalizeText(tempo.text),
+        );
+        if (stacked) {
           report({
-            at,
+            at: tempo,
             messageId: "stacked",
             data: { text },
-            detail: { bpms: [prev.bpm, bpm] },
+            detail: { bpms: [bpm, bpm] },
             severity: "info",
           });
         }
-        continue;
-      }
+      });
+
+      const tempo = mainTempo(group);
+      const { bpm, text, word } = tempo;
+      const prev: Tempo | null = previous;
       previous = tempo;
       if (!prev || bpm === null || bpm !== prev.bpm) {
         continue;
@@ -102,7 +116,7 @@ export const duplicateTempo = defineRule({
         continue;
       }
       report({
-        at,
+        at: tempo,
         messageId: "restated",
         data: { text, previous: prev.measure },
         detail: { previousMeasure: prev.measure.serial, bpm },

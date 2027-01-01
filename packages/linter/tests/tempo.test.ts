@@ -40,6 +40,51 @@ describe("opening-tempo", () => {
   });
 });
 
+describe("最上段ではない譜表に付いたテンポ表記", () => {
+  const parts = [{ name: "Vn1" }, { name: "Vn2" }];
+  const tempo = (staff: number, measure: number, text: string, bpm: number) => ({
+    ...tempoAt(measure, text, bpm),
+    staff,
+  });
+  const chords = [0, 1].flatMap((staff) => [
+    { staff, tick: 0 },
+    { staff, tick: 960, measure: 3 },
+  ]);
+
+  it("2 段目だけに書かれていても、冒頭のテンポ表記と認める", () => {
+    const score = buildScore({ parts, chords, annotations: [tempo(1, 1, "Allegro", 120)] });
+    expect(runRule(openingTempo, score)).toEqual([]);
+  });
+
+  it("2 段目のテンポ変更の前にも複縦線を求める", () => {
+    const annotations = [tempo(1, 1, "Allegro", 120), tempo(1, 3, "Presto", 180)];
+    const issues = runRule(tempoBarline, buildScore({ parts, chords, annotations }));
+    expect(issues.map((i) => i.at)).toMatchObject([{ staff: 0, measure: 2, tick: 960 }]);
+  });
+
+  it("各パートに同じ表記があっても、重複とも、2 回のテンポ変更ともみなさない", () => {
+    const annotations = [0, 1].flatMap((staff) => [
+      tempo(staff, 1, "Allegro", 120),
+      tempo(staff, 3, "Presto", 180),
+    ]);
+    const score = buildScore({ parts, chords, annotations });
+    expect(runRule(duplicateTempo, score)).toEqual([]);
+    expect(runRule(tempoBarline, score)).toHaveLength(1);
+  });
+
+  it("同じ位置でパートによって BPM が違えば指摘する", () => {
+    const annotations = [tempo(0, 1, "Allegro", 120), tempo(1, 1, "Allegro", 90)];
+    const issues = runRule(duplicateTempo, buildScore({ parts, chords, annotations }));
+    expect(issues).toMatchObject([{ severity: "warning", at: { staff: 1 } }]);
+  });
+
+  it("2 段目の中で重ねて付いた表記は指摘する", () => {
+    const annotations = [0, 1, 1].map((staff) => tempo(staff, 1, "Allegro", 120));
+    const issues = runRule(duplicateTempo, buildScore({ parts, chords, annotations }));
+    expect(issues).toMatchObject([{ severity: "info", at: { staff: 1 } }]);
+  });
+});
+
 describe("tempo-barline", () => {
   it("テンポ変更の前の小節に複縦線が無ければ info を出す", () => {
     const score = cleanScore({
