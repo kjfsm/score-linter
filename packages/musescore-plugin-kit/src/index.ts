@@ -7,7 +7,6 @@ export {
   getClefTypeAt,
   getKeySigAt,
   getMeasureEndBarlineType,
-  getMeasureRepeatInfo,
   getMeasureTimeSig,
   getTempoBpm,
   isBarLine,
@@ -22,9 +21,23 @@ export {
   isSystemText,
   isTempo,
   isTimeSig,
-  type MeasureRepeatInfo,
 } from "./element-types.ts";
-export { getHairpinRange, type Hairpin, type HairpinRange, isHairpin } from "./hairpin.ts";
+export { type Hairpin, isHairpin } from "./hairpin.ts";
+export type {
+  BarLineItem,
+  ClefItem,
+  DynamicItem,
+  ExpressionItem,
+  FermataItem,
+  KeySigItem,
+  PlayTechAnnotationItem,
+  RehearsalMarkItem,
+  ScoreItem,
+  StaffTextItem,
+  SystemTextItem,
+  TempoItem,
+  TimeSigItem,
+} from "./items.ts";
 export { getMetaTag } from "./metaTag.ts";
 export {
   findMeasureByIndex,
@@ -46,7 +59,8 @@ export { isChord, isNote, isRest } from "./predicates.ts";
 export {
   getSelectedElements,
   getSelectionRange,
-  hasRangeSelection,
+  selectElements,
+  selectRange,
   type SelectionRange,
 } from "./selection.ts";
 export { getSpannerRange, isSlur, type SpannerRange } from "./spanner.ts";

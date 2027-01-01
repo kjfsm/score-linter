@@ -8,6 +8,20 @@ import type {
   ScoreElement,
   Segment,
 } from "./api/index.ts";
+import type {
+  DynamicItem,
+  ExpressionItem,
+  TempoItem,
+  StaffTextItem,
+  SystemTextItem,
+  RehearsalMarkItem,
+  PlayTechAnnotationItem,
+  BarLineItem,
+  KeySigItem,
+  TimeSigItem,
+  ClefItem,
+  FermataItem,
+} from "./items.ts";
 import { VOICES_PER_STAFF } from "./tracks.ts";
 
 /** Returns the written time signature for the measure, e.g. "4/4". Empty string if unavailable. */
@@ -26,21 +40,6 @@ export function getMeasureEndBarlineType(measure: Measure): BarLineType | null {
     }
   }
   return result;
-}
-
-export interface MeasureRepeatInfo {
-  repeatStart: boolean;
-  repeatEnd: boolean;
-  repeatCount: number;
-}
-
-/** Returns repeat barline and volta count information for the measure. */
-export function getMeasureRepeatInfo(measure: Measure): MeasureRepeatInfo {
-  return {
-    repeatStart: measure.repeatStart,
-    repeatEnd: measure.repeatEnd,
-    repeatCount: measure.repeatCount,
-  };
 }
 
 /**
@@ -94,26 +93,29 @@ const ELEMENT_TYPE_NAMES = {
 } satisfies Partial<Record<ElementTypeName, string | ReadonlyArray<string>>>;
 
 // Generates a type-guard predicate from a name or name list.
-function makeIs(names: string | ReadonlyArray<string>) {
-  return (el: ScoreElement | null | undefined): el is EngravingItem =>
+// oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- 述語の型は呼び出し側が指定する
+function makeIs<T extends ScoreElement>(names: string | ReadonlyArray<string>) {
+  return (el: ScoreElement | null | undefined): el is T =>
     el != null &&
     (Array.isArray(names) ? (names as ReadonlyArray<string>).includes(el.name) : el.name === names);
 }
 
-export const isDynamic = makeIs(ELEMENT_TYPE_NAMES.DYNAMIC);
-export const isExpression = makeIs(ELEMENT_TYPE_NAMES.EXPRESSION);
-export const isTempo = makeIs(ELEMENT_TYPE_NAMES.TEMPO_TEXT);
-export const isStaffText = makeIs(ELEMENT_TYPE_NAMES.STAFF_TEXT);
-export const isSystemText = makeIs(ELEMENT_TYPE_NAMES.SYSTEM_TEXT);
-export const isRehearsalMark = makeIs(ELEMENT_TYPE_NAMES.REHEARSAL_MARK);
-export const isPlayTechAnnotation = makeIs(ELEMENT_TYPE_NAMES.PLAYTECH_ANNOTATION);
-export const isBarLine = makeIs(ELEMENT_TYPE_NAMES.BAR_LINE);
-export const isKeySig = makeIs(ELEMENT_TYPE_NAMES.KEYSIG);
-export const isTimeSig = makeIs(ELEMENT_TYPE_NAMES.TIMESIG);
-export const isClef = makeIs(ELEMENT_TYPE_NAMES.CLEF);
-export const isFermata = makeIs(ELEMENT_TYPE_NAMES.FERMATA);
+export const isDynamic = makeIs<DynamicItem>(ELEMENT_TYPE_NAMES.DYNAMIC);
+export const isExpression = makeIs<ExpressionItem>(ELEMENT_TYPE_NAMES.EXPRESSION);
+export const isTempo = makeIs<TempoItem>(ELEMENT_TYPE_NAMES.TEMPO_TEXT);
+export const isStaffText = makeIs<StaffTextItem>(ELEMENT_TYPE_NAMES.STAFF_TEXT);
+export const isSystemText = makeIs<SystemTextItem>(ELEMENT_TYPE_NAMES.SYSTEM_TEXT);
+export const isRehearsalMark = makeIs<RehearsalMarkItem>(ELEMENT_TYPE_NAMES.REHEARSAL_MARK);
+export const isPlayTechAnnotation = makeIs<PlayTechAnnotationItem>(
+  ELEMENT_TYPE_NAMES.PLAYTECH_ANNOTATION,
+);
+export const isBarLine = makeIs<BarLineItem>(ELEMENT_TYPE_NAMES.BAR_LINE);
+export const isKeySig = makeIs<KeySigItem>(ELEMENT_TYPE_NAMES.KEYSIG);
+export const isTimeSig = makeIs<TimeSigItem>(ELEMENT_TYPE_NAMES.TIMESIG);
+export const isClef = makeIs<ClefItem>(ELEMENT_TYPE_NAMES.CLEF);
+export const isFermata = makeIs<FermataItem>(ELEMENT_TYPE_NAMES.FERMATA);
 
 /** Converts TempoText.tempo (beats per second) to BPM. */
-export function getTempoBpm(el: EngravingItem): number {
+export function getTempoBpm(el: Pick<EngravingItem, "tempo">): number {
   return Math.round(el.tempo * 60);
 }

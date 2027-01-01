@@ -26,6 +26,9 @@ curScore.selection.select(note);
 curScore.endCmd();
 ```
 
+TypeScript 側では kit の `selectElements` / `selectRange` を使う。どちらもコマンドで挟み、`selectElements` は
+`Chord` の代わりに先頭の音符を選ぶ。
+
 ## `Chord` は選択できない
 
 `Selection::select | Cannot select element of type Chord` がログに出て、何も選ばれない。

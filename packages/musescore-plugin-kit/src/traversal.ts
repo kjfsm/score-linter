@@ -1,12 +1,5 @@
-import type {
-  Chord,
-  EngravingItem,
-  Measure,
-  Note,
-  Score,
-  Segment,
-  Selection,
-} from "./api/index.ts";
+import type { Chord, Measure, Note, Score, Segment, Selection } from "./api/index.ts";
+import type { ScoreItem } from "./items.ts";
 import { isChord, isNote } from "./predicates.ts";
 import { VOICES_PER_STAFF } from "./tracks.ts";
 
@@ -92,7 +85,7 @@ export function* iterateSegments(score: Score, segmentTypes?: number): Generator
   }
 }
 
-export function* iterateAnnotations(score: Score): Generator<EngravingItem> {
+export function* iterateAnnotations(score: Score): Generator<ScoreItem> {
   for (const seg of iterateSegments(score)) {
     for (const annotation of seg.annotations) {
       yield annotation;
