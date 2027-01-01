@@ -1,8 +1,7 @@
 import type { Chord } from "@score-linter/score-model";
-import { slursOn } from "@score-linter/score-model";
 
 import { defineRule } from "../engine.ts";
-import { staffChords, tieEnds } from "./support/common.ts";
+import { isTiedToNext, ticksOfSpan } from "./support/common.ts";
 
 const pitchesOf = (chord: Chord): string =>
   chord.notes
@@ -49,17 +48,11 @@ export const slurSamePitch = defineRule({
     ],
   },
   run({ score, report }) {
-    for (const { index: staff } of score.staves) {
-      const slurs = slursOn(score, staff);
-      if (slurs.length === 0) {
-        continue;
-      }
-      const chords = staffChords(score, staff);
-      const ties = tieEnds(score, staff);
-      for (const slur of slurs) {
-        const first = chords.at(slur.voice, slur.startTick);
-        const second = first && chords.next(first);
-        if (!first || !second || second.tick !== slur.endTick) {
+    for (const staff of score.staves) {
+      for (const slur of staff.slurs) {
+        const first = slur.start.chord;
+        const second = first?.next;
+        if (!first || !second || second !== slur.end.chord) {
           continue;
         }
         if (first.notes.some((n) => n.pitch === null) || first.notes.length === 0) {
@@ -72,14 +65,10 @@ export const slurSamePitch = defineRule({
         if (first.articulations.length > 0 || second.articulations.length > 0) {
           continue;
         }
-        if (ties.allContinuing(slur.voice, first)) {
+        if (isTiedToNext(first)) {
           continue;
         }
-        report({
-          at: { staff, measure: first.measure, tick: first.tick },
-          messageId: "samePitch",
-          detail: { startTick: slur.startTick, endTick: slur.endTick },
-        });
+        report({ at: first, messageId: "samePitch", detail: ticksOfSpan(slur) });
       }
     }
   },

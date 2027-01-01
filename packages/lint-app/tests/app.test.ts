@@ -44,12 +44,15 @@ function rule(id: string, meta: Partial<RuleMeta> = {}, measure = 1): Rule {
       ...meta,
     },
     options: OPTIONS,
-    messages: { seen: "{scope}:{symbols}" },
-    run({ options, report }) {
+    messages: {
+      seen: (d: { scope: string; symbols: ReadonlyArray<string> }) =>
+        `${d.scope}:${d.symbols.join(",")}`,
+    },
+    run({ score: linked, options, report }) {
       report({
-        at: { staff: 0, measure, tick: 0 },
+        at: { staff: linked.staves[0]!, measure: linked.measures[measure - 1]!, tick: 0 },
         messageId: "seen",
-        data: { scope: options.scope, symbols: options.symbols.join(",") },
+        data: options,
       });
     },
   });

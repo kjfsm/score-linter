@@ -1,5 +1,4 @@
 import { defineRule } from "../engine.ts";
-import { dynamicsAffecting, dynamicsOn, isDynamicChange } from "./support/dynamics.ts";
 
 export const crescTextResolution = defineRule({
   id: "cresc-text-resolution",
@@ -13,7 +12,7 @@ export const crescTextResolution = defineRule({
   },
   options: {},
   messages: {
-    missing: '"{text}" の後に到達先の強弱記号がありません',
+    missing: ({ text }: { text: string }) => `"${text}" の後に到達先の強弱記号がありません`,
   },
   examples: {
     invalid: [
@@ -36,22 +35,13 @@ export const crescTextResolution = defineRule({
     ],
   },
   run({ score, report }) {
-    for (const { index: staff } of score.staves) {
-      const targets = dynamicsAffecting(score, staff)
-        .filter((a) => !isDynamicChange(a))
-        .map((a) => a.tick);
-      for (const a of dynamicsOn(score, staff)) {
-        if (!isDynamicChange(a)) {
+    for (const staff of score.staves) {
+      const targets = staff.dynamicsInEffect.filter((d) => d.change === null);
+      for (const dynamic of staff.dynamics) {
+        if (dynamic.change === null || targets.some((t) => t.tick > dynamic.tick)) {
           continue;
         }
-        if (targets.some((t) => t > a.tick)) {
-          continue;
-        }
-        report({
-          at: { staff, measure: a.measure, tick: a.tick },
-          messageId: "missing",
-          data: { text: a.text },
-        });
+        report({ at: dynamic, messageId: "missing", data: { text: dynamic.text } });
       }
     }
   },

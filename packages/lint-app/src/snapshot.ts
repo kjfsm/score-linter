@@ -1,11 +1,11 @@
-import type { Score } from "@score-linter/score-model";
+import type { ScoreData } from "@score-linter/score-model";
 
 /**
- * Score の JSON を少しずつ作る。プラグインのスナップショットのタブで使う。
+ * ScoreData の JSON を少しずつ作る。プラグインのスナップショットのタブで使う。
  *
  * QML のエンジンの JSON.stringify は大きな楽譜で数秒かかる。一度に作ると UI が固まり、
  * タブを離れても止められないので、ホストがタイマーで step を呼んで分けて進める。
- * 配列の要素（音符・注記など）は 1 行に 1 つ。読み戻すと Score と同じ値になる。
+ * 配列の要素（音符・注記など）は 1 行に 1 つ。読み戻すと ScoreData と同じ値になる。
  */
 export interface SnapshotWriter {
   readonly total: number;
@@ -37,7 +37,7 @@ function arrayPieces(items: ReadonlyArray<unknown>, indent: string): Array<Piece
   return pieces;
 }
 
-function stavesPieces(score: Score): Array<Piece> {
+function stavesPieces(score: ScoreData): Array<Piece> {
   const pad = INDENT.repeat(2);
   const pieces: Array<Piece> = [() => "["];
   score.staves.forEach((staff, i) => {
@@ -59,9 +59,9 @@ function stavesPieces(score: Score): Array<Piece> {
   return pieces;
 }
 
-export function createSnapshotWriter(score: Score): SnapshotWriter {
+export function createSnapshotWriter(score: ScoreData): SnapshotWriter {
   const pieces: Array<Piece> = [() => "{"];
-  const field = (key: keyof Score, body: Array<Piece>, last = false) => {
+  const field = (key: keyof ScoreData, body: Array<Piece>, last = false) => {
     pieces.push(() => `\n${INDENT}${inline(key)}: `);
     pieces.push(...body);
     if (!last) {

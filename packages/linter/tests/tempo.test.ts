@@ -163,7 +163,7 @@ describe("パートと楽譜全体に付いたテンポの注記", () => {
   it("tempo-without-bpm はパートの注記をパートの最初の譜表に、楽譜全体の注記を譜表なしで報告する", () => {
     const score = cleanScore({
       annotations: [
-        { partId: "P2", measure: 2, tick: 480, text: "Adagio", kind: "tempo" },
+        { staff: 1, measure: 2, tick: 480, text: "Adagio", kind: "tempo" },
         { measure: 3, tick: 960, text: "Presto", kind: "tempo" },
       ],
     });
@@ -177,7 +177,7 @@ describe("パートと楽譜全体に付いたテンポの注記", () => {
   it("tempo-change-resolution はパートの注記も楽譜全体の注記も見て、どちらでも解除できる", () => {
     const later = { staff: 0, tick: 1920, measure: 3 };
     const partRit = cleanScore({
-      annotations: [{ partId: "P2", measure: 2, tick: 480, text: "rit." }],
+      annotations: [{ staff: 1, measure: 2, tick: 480, text: "rit." }],
       chords: [later],
     });
     expect(runRule(tempoChangeResolution, partRit)[0]?.at).toMatchObject({ staff: 1, measure: 2 });
@@ -193,7 +193,7 @@ describe("パートと楽譜全体に付いたテンポの注記", () => {
 
     const resolvedByScore = cleanScore({
       annotations: [
-        { partId: "P2", measure: 2, tick: 480, text: "rit." },
+        { staff: 1, measure: 2, tick: 480, text: "rit." },
         { measure: 2, tick: 960, text: "a tempo" },
       ],
       chords: [later],
@@ -252,15 +252,15 @@ describe("duplicate-tempo", () => {
     expect(issues[0]).toMatchObject({ severity: "info", at: { staff: 0, measure: 4 } });
   });
 
-  it("楽譜全体やパートに付いた rit. の重ね書きも、付いた先ごとに比べる", () => {
-    const at = (measure: number, extra: { partId?: string }) => ({
+  it("楽譜全体や 2 段目に付いた rit. の重ね書きも、付いた先ごとに比べる", () => {
+    const at = (measure: number, extra: { staff?: number }) => ({
       ...extra,
       measure,
       tick: (measure - 1) * 480,
       text: "rit.",
     });
     const score = cleanScore({
-      annotations: [at(3, {}), at(4, {}), at(3, { partId: "P2" }), at(4, { partId: "P2" })],
+      annotations: [at(3, {}), at(4, {}), at(3, { staff: 1 }), at(4, { staff: 1 })],
     });
     const issues = runRule(duplicateTempo, score);
     expect(issues.map((i) => i.at.staff)).toEqual([null, 1]);

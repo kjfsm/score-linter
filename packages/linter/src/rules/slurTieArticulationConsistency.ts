@@ -1,27 +1,32 @@
-import type { Score } from "@score-linter/score-model";
-import { chordsIn, rhythmSignature, slursOn, spanCovers, tiesOn } from "@score-linter/score-model";
+import type { Measure, Score, Staff } from "@score-linter/score-model";
 
 import { defineRule } from "../engine.ts";
+import type { MessageFormat } from "../types.ts";
 import { bracketGroupKeyOf } from "./support/common.ts";
 
 // 主声部だけを比べる
-const VOICE = 0;
+const eventsIn = (staff: Staff, measure: Measure) => staff.voices[0]?.eventsIn(measure) ?? [];
+
+/** 小節のリズムを 1 つの文字列にしたもの。同じ文字列なら同じリズム。音符も休符も無ければ空。 */
+const rhythmOf = (staff: Staff, measure: Measure): string =>
+  eventsIn(staff, measure)
+    .map((e) => `${e.tick}/${e.duration?.numerator ?? 0}/${e.duration?.denominator ?? 0}/${e.type}`)
+    .join(",");
 
 /**
  * 小節の和音ごとの「スラーに入るか・タイに入るか・アーティキュレーション」を 1 つの文字列に
  * したもの。同じリズムなら和音の tick が揃うので、この文字列が一致すれば記号も一致している。
  */
-function profileOf(score: Score, staff: number, measure: number): string {
-  const slurs = slursOn(score, staff);
-  const ties = tiesOn(score, staff);
-  return chordsIn(score, staff, VOICE, measure)
-    .map((ch) => {
-      const arts = [...ch.articulations].sort().join("+");
-      const slur = spanCovers(slurs, VOICE, ch.tick) ? "S" : "-";
-      const tie = spanCovers(ties, VOICE, ch.tick) ? "T" : "-";
-      return `${ch.tick}:${slur}:${tie}:${arts}`;
-    })
-    .join("|");
+function profileOf(staff: Staff, measure: Measure): string {
+  const profiles: Array<string> = [];
+  for (const event of eventsIn(staff, measure)) {
+    if (event.type === "chord") {
+      const slur = event.slurs.length > 0 ? "S" : "-";
+      const tie = event.notes.some((n) => n.tieForward !== null) ? "T" : "-";
+      profiles.push(`${event.tick}:${slur}:${tie}:${event.articulations.join("+")}`);
+    }
+  }
+  return profiles.join("|");
 }
 
 /**
@@ -33,17 +38,17 @@ function profileOf(score: Score, staff: number, measure: number): string {
  */
 function staffGroupsSharingRhythm(
   score: Score,
-  measure: number,
-  groupKeyOf: ((staff: number) => string | null) | null,
-): Array<Array<number>> {
-  const byGroup = new Map<string, Map<string, Array<number>>>();
-  for (const { index: staff } of score.staves) {
+  measure: Measure,
+  groupKeyOf: ((staff: Staff) => string | null) | null,
+): Array<Array<Staff>> {
+  const byGroup = new Map<string, Map<string, Array<Staff>>>();
+  for (const staff of score.staves) {
     const groupKey = groupKeyOf ? groupKeyOf(staff) : "";
     if (groupKey === null) {
       continue;
     }
-    const sig = rhythmSignature(score, staff, VOICE, measure);
-    if (!sig) {
+    const sig = rhythmOf(staff, measure);
+    if (sig === "") {
       continue;
     }
     let bySig = byGroup.get(groupKey);
@@ -58,11 +63,11 @@ function staffGroupsSharingRhythm(
       bySig.set(sig, [staff]);
     }
   }
-  const out: Array<Array<number>> = [];
+  const out: Array<Array<Staff>> = [];
   for (const bySig of byGroup.values()) {
     for (const group of bySig.values()) {
       if (group.length >= 2) {
-        out.push(group.sort((a, b) => a - b));
+        out.push(group);
       }
     }
   }
@@ -80,8 +85,8 @@ export const slurTieArticulationConsistency = defineRule({
     docs: "同じ小節で同じリズムのパート間でスラー・タイの有無やアーティキュレーションが食い違う（比較範囲を設定可、後述）",
   },
   messages: {
-    differs:
-      "{{part:comparedToStaffIdx}} と同じリズムですが、スラー/タイ/アーティキュレーションが異なります",
+    differs: ({ reference }: { reference: Staff }, f: MessageFormat) =>
+      `${f.part(reference)} と同じリズムですが、スラー/タイ/アーティキュレーションが異なります`,
   },
   examples: {
     invalid: [
@@ -154,30 +159,23 @@ export const slurTieArticulationConsistency = defineRule({
     const groupKeyOf =
       options.scope === "group" ? bracketGroupKeyOf(score, options.groupSymbols) : null;
 
-    const measures = new Set<number>();
-    for (const staff of score.staves) {
-      for (const e of staff.voices[VOICE]?.events ?? []) {
-        if (e.type === "chord") {
-          measures.add(e.measure);
-        }
-      }
-    }
-
-    for (const measure of measures) {
+    for (const measure of score.measures) {
       for (const [reference, ...others] of staffGroupsSharingRhythm(score, measure, groupKeyOf)) {
-        if (reference === undefined) {
+        if (!reference) {
           continue;
         }
-        const expected = profileOf(score, reference, measure);
+        const expected = profileOf(reference, measure);
         for (const staff of others) {
-          if (profileOf(score, staff, measure) === expected) {
+          if (profileOf(staff, measure) === expected) {
             continue;
           }
+          const first = eventsIn(staff, measure).find((e) => e.type === "chord");
           report({
-            at: { staff, measure, tick: chordsIn(score, staff, VOICE, measure)[0]?.tick ?? 0 },
+            at: { tick: first?.tick ?? measure.startTick, measure, staff },
             messageId: "differs",
+            data: { reference },
             detail: {
-              comparedToStaffIdx: reference,
+              comparedToStaffIdx: reference.index,
               // ユーザーが選んだ値ではなく実際に使った範囲。group を選んでも括弧が無ければ all。
               scope: groupKeyOf ? "group" : "all",
               ...(groupKeyOf ? { partGroup: groupKeyOf(staff) } : {}),

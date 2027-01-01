@@ -1,52 +1,14 @@
-import type {
-  Annotation,
-  Chord,
-  AnnotationKind,
-  AnnotationScope,
-  Directive,
-  Score,
-  Technique,
-} from "@score-linter/score-model";
-import { chordTicks, restTicks, tiesOn } from "@score-linter/score-model";
-
-export function ofKind(
-  annotations: ReadonlyArray<Annotation>,
-  kind: AnnotationKind,
-): Array<Annotation> {
-  return annotations.filter((a) => a.kind === kind);
-}
-
-export function directiveOf<T extends Directive["type"]>(
-  annotation: Annotation,
-  type: T,
-): Extract<Directive, { type: T }> | undefined {
-  return annotation.directives.find((d): d is Extract<Directive, { type: T }> => d.type === type);
-}
-
-export function techniqueOf(annotation: Annotation): Technique | undefined {
-  return directiveOf(annotation, "technique")?.technique;
-}
-
-/** 指摘を置く譜表。パートに付いた注記はパートの最初の譜表、楽譜全体の注記は譜表なし。 */
-export function staffOfScope(score: Score, scope: AnnotationScope): number | undefined {
-  if (scope.type === "staff") {
-    return scope.staff;
-  }
-  if (scope.type === "part") {
-    return score.parts.find((p) => p.id === scope.partId)?.staves[0];
-  }
-  return undefined;
-}
+import type { Chord, Place, Score, Staff, StaffPlace, VoiceEvent } from "@score-linter/score-model";
 
 /**
- * staff → 比較グループのキーを返す関数。選ばれた種類の括弧のうち、その譜表を覆う最小のもの
+ * 譜表 → 比較グループのキーを返す関数。選ばれた種類の括弧のうち、その譜表を覆う最小のもの
  * （入れ子なら内側）を採る。どの括弧にも入らない譜表は null で、比較から外す。
  * 選ばれた種類の括弧が 1 本も無ければ関数ごと null — 呼び出し側は全パート比較に戻る。
  */
 export function bracketGroupKeyOf(
   score: Score,
   symbols: ReadonlyArray<string>,
-): ((staff: number) => string | null) | null {
+): ((staff: Staff) => string | null) | null {
   const wanted = new Set(symbols);
   const groups = score.partGroups.filter((g) => wanted.has(g.symbol) && g.staffCount >= 2);
   if (groups.length === 0) {
@@ -66,90 +28,67 @@ export function bracketGroupKeyOf(
       }
     }
   }
-  return (staff) => keyByStaff.get(staff) ?? null;
+  return (staff) => keyByStaff.get(staff.index) ?? null;
 }
 
+interface Span {
+  readonly start: StaffPlace;
+  readonly end: StaffPlace;
+}
+
+/** 指摘の `detail` に載せるスパナーの範囲。 */
+export const ticksOfSpan = ({ start, end }: Span) => ({ startTick: start.tick, endTick: end.tick });
+
+/** 譜表に付いた記号を、楽譜全体に対する指摘の位置にする。 */
+export const scoreWide = ({ tick, measure }: Place): Place => ({ tick, measure, staff: null });
+
 export interface RestEndpoint {
-  staff: number;
+  at: StaffPlace;
   endpoint: "開始" | "終了";
-  tick: number;
-  detail: Record<string, unknown>;
+  span: Span;
+}
+
+/** 譜表の音符か休符がある tick。 */
+export function ticksOf(staff: Staff, type: VoiceEvent["type"]): Set<number> {
+  const ticks = new Set<number>();
+  for (const voice of staff.voices) {
+    for (const event of voice.events) {
+      if (event.type === type) {
+        ticks.add(event.tick);
+      }
+    }
+  }
+  return ticks;
 }
 
 /**
- * スパナーの端点のうち、その譜表で休符だけがあり和音が無い位置にあるもの。
+ * 譜表のスパナーの端点のうち、休符だけがあり和音が無い位置にあるもの。
  * スパナーの端点は音符に掛かるのが原則で、休符上の端点は浄書ミスであることが多い。
  */
-export function restOnlyEndpoints(
-  score: Score,
-  spans: ReadonlyArray<{ staff: number; startTick: number; endTick: number }>,
-  kind: "hairpin" | "slur",
-): Array<RestEndpoint> {
-  const onRestOnly = (staff: number, tick: number): boolean =>
-    restTicks(score, staff).has(tick) && !chordTicks(score, staff).has(tick);
+export function restOnlyEndpoints(staff: Staff, spans: ReadonlyArray<Span>): Array<RestEndpoint> {
+  if (spans.length === 0) {
+    return [];
+  }
+  const rests = ticksOf(staff, "rest");
+  const chords = ticksOf(staff, "chord");
+  const onRestOnly = (at: StaffPlace) => rests.has(at.tick) && !chords.has(at.tick);
 
   const hits: Array<RestEndpoint> = [];
   for (const span of spans) {
-    const detail = { kind, startTick: span.startTick, endTick: span.endTick };
-    if (onRestOnly(span.staff, span.startTick)) {
-      hits.push({ staff: span.staff, endpoint: "開始", tick: span.startTick, detail });
+    if (onRestOnly(span.start)) {
+      hits.push({ at: span.start, endpoint: "開始", span });
     }
-    if (onRestOnly(span.staff, span.endTick)) {
-      hits.push({ staff: span.staff, endpoint: "終了", tick: span.endTick, detail });
+    if (onRestOnly(span.end)) {
+      hits.push({ at: span.end, endpoint: "終了", span });
     }
   }
   return hits;
 }
 
-const voiceTick = (voice: number, tick: number) => `${voice}:${tick}`;
+/** 和音のすべての音が、前の音からタイで続いているか。 */
+export const isTiedFromPrevious = (chord: Chord): boolean =>
+  chord.notes.length > 0 && chord.notes.every((n) => n.tieBack !== null);
 
-export interface StaffChords {
-  /** `声部:tick` → 和音。 */
-  at(voice: number, tick: number): Chord | undefined;
-  /** 同じ声部で次に来る和音。 */
-  next(chord: Chord): Chord | undefined;
-}
-
-/** 譜表の和音を声部と tick で引けるようにする。譜表ごとに 1 回だけ全声部をなめる。 */
-export function staffChords(score: Score, staff: number): StaffChords {
-  const byTick = new Map<string, Chord>();
-  const order = new Map<Chord, { voice: Array<Chord>; index: number }>();
-  score.staves[staff]?.voices.forEach((v, voice) => {
-    const chords = v.events.filter((e): e is Chord => e.type === "chord");
-    chords.forEach((c, index) => {
-      byTick.set(voiceTick(voice, c.tick), c);
-      order.set(c, { voice: chords, index });
-    });
-  });
-  return {
-    at: (voice, tick) => byTick.get(voiceTick(voice, tick)),
-    next: (chord) => {
-      const o = order.get(chord);
-      return o ? o.voice[o.index + 1] : undefined;
-    },
-  };
-}
-
-export interface TieEnds {
-  /** その声部・tick の和音のすべての音が、前の音からタイで続いているか。 */
-  allContinued(voice: number, chord: Chord): boolean;
-  /** その声部・tick の和音のすべての音が、次の音へタイで続くか。 */
-  allContinuing(voice: number, chord: Chord): boolean;
-}
-
-export function tieEnds(score: Score, staff: number): TieEnds {
-  const starts = new Map<string, number>();
-  const ends = new Map<string, number>();
-  for (const t of tiesOn(score, staff)) {
-    const s = voiceTick(t.voice, t.startTick);
-    const e = voiceTick(t.voice, t.endTick);
-    starts.set(s, (starts.get(s) ?? 0) + 1);
-    ends.set(e, (ends.get(e) ?? 0) + 1);
-  }
-  const all = (counts: Map<string, number>, voice: number, chord: Chord) =>
-    chord.notes.length > 0 && (counts.get(voiceTick(voice, chord.tick)) ?? 0) >= chord.notes.length;
-  return {
-    allContinued: (voice, chord) => all(ends, voice, chord),
-    allContinuing: (voice, chord) => all(starts, voice, chord),
-  };
-}
+/** 和音のすべての音が、次の音へタイで続くか。 */
+export const isTiedToNext = (chord: Chord): boolean =>
+  chord.notes.length > 0 && chord.notes.every((n) => n.tieForward !== null);

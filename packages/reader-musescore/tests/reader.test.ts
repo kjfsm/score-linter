@@ -1,6 +1,6 @@
 import type { MuseScore, Score as MsScore } from "@score-linter/musescore-api-types";
 import { connect } from "@score-linter/musescore-plugin-helpers";
-import type { Annotation, Chord, Directive, Score } from "@score-linter/score-model";
+import type { AnnotationData, ChordData, Directive, ScoreData } from "@score-linter/score-model";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { readMuseScore } from "../src/reader.ts";
@@ -109,12 +109,12 @@ function scoreOf(measures: Array<Fake>, extra: Fake = {}): MsScore {
   } as unknown as MsScore;
 }
 
-const read = (score: MsScore): Score => readMuseScore(connect(host), score).score;
+const read = (score: MsScore): ScoreData => readMuseScore(connect(host), score).score;
 
 const oneSegment = (tracks: Tracks, annotations: Array<Fake> = [], extra: Fake = {}): MsScore =>
   scoreOf([measure(0, [segment(0, tracks, annotations)])], extra);
 
-const directivesOf = (annotations: Array<Annotation>): Array<Directive> =>
+const directivesOf = (annotations: Array<AnnotationData>): Array<Directive> =>
   annotations.flatMap((a) => a.directives);
 
 afterEach(() => {
@@ -167,7 +167,7 @@ describe("readMuseScore: 音符と休符", () => {
         }),
       }),
     );
-    const first = score.staves[0]?.voices[0]?.events[0] as Chord;
+    const first = score.staves[0]?.voices[0]?.events[0] as ChordData;
     expect(first.notes).toEqual([
       { pitch: null, tpc: 14, line: 3, accidentalShown: true },
       { pitch: 61, tpc: 21, line: 10, accidentalShown: false },
@@ -482,20 +482,16 @@ describe("readMuseScore: 括弧", () => {
 });
 
 describe("readMuseScore: 注記", () => {
-  const annotate = (annotations: Array<Fake>): Array<Annotation> =>
-    read(oneSegment({}, annotations)).annotations;
+  const annotate = (annotations: Array<Fake>): Array<AnnotationData> =>
+    read(oneSegment({}, annotations, { nstaves: 2 })).annotations;
 
-  it("楽譜全体の注記は score スコープ、譜表に紐づく注記は staff スコープ", () => {
+  it("注記は付いた譜表を持ち、楽譜全体の注記は null になる", () => {
     const annotations = annotate([
       { name: "SystemText", plainText: "Ⅰ", staffIdx: -1 },
       { name: "StaffText", plainText: "solo", track: 5 },
       { name: "StaffText", plainText: "tutti", staffIdx: 1 },
     ]);
-    expect(annotations.map((a) => a.scope)).toEqual([
-      { type: "score" },
-      { type: "staff", staff: 1 },
-      { type: "staff", staff: 1 },
-    ]);
+    expect(annotations.map((a) => a.staff)).toEqual([null, 1, 1]);
   });
 
   it("テキストが空の注記と、ルールが扱わない種類の注記は読まない", () => {

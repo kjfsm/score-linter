@@ -1,19 +1,18 @@
 import type { Articulation } from "./articulation.ts";
 import { createScoreBuilder } from "./builder.ts";
 import { TICKS_PER_WHOLE } from "./constants.ts";
-import type { AnnotationHints } from "./interpret.ts";
 import type {
-  AnnotationScope,
   BarlineKind,
   Fraction,
-  Hairpin,
+  HairpinData,
   Measure,
-  Note,
+  NoteData,
   PartGroup,
-  Score,
-  Slur,
-  Tie,
-} from "./types.ts";
+  ScoreData,
+  SlurData,
+  TieData,
+} from "./data.ts";
+import type { AnnotationHints } from "./interpret.ts";
 
 export interface PartSpec {
   id?: string;
@@ -31,7 +30,7 @@ export interface MeasureSpec {
 
 interface PlacedSpec {
   tick?: number;
-  /** 省略すると tick を含む小節。小節を宣言していなければ 1。 */
+  /** 省略すると tick を含む小節。 */
   measure?: number;
 }
 
@@ -44,14 +43,13 @@ export interface VoiceEventSpec extends PlacedSpec {
 }
 
 export interface ChordSpec extends VoiceEventSpec {
-  notes?: Array<Note>;
+  notes?: Array<NoteData>;
   articulations?: Array<Articulation>;
 }
 
 export interface AnnotationSpec extends PlacedSpec, AnnotationHints {
-  /** `staff` も `partId` も省略すると楽譜全体に付く。 */
+  /** 省略すると楽譜全体に付く。 */
   staff?: number;
-  partId?: string;
   text: string;
 }
 
@@ -68,22 +66,30 @@ export interface KeySignatureSpec extends PlacedSpec {
 export interface ScoreSpec {
   /** 省略すると 1 譜表のパートが 1 つ。 */
   parts?: Array<PartSpec>;
+  /**
+   * 省略した小節は、要素の `measure` が指す番号まで補う。補った小節は拍子も長さも持たない。
+   * 拍子や小節の長さを見るルールのテストでは宣言する。
+   */
   measures?: Array<MeasureSpec>;
   chords?: Array<ChordSpec>;
   rests?: Array<VoiceEventSpec>;
   annotations?: Array<AnnotationSpec>;
   barlines?: Array<BarlineSpec>;
   keySignatures?: Array<KeySignatureSpec>;
-  slurs?: Array<Partial<Omit<Slur, "startTick" | "endTick">> & Pick<Slur, "startTick" | "endTick">>;
-  ties?: Array<Partial<Omit<Tie, "startTick" | "endTick">> & Pick<Tie, "startTick" | "endTick">>;
+  slurs?: Array<
+    Partial<Omit<SlurData, "startTick" | "endTick">> & Pick<SlurData, "startTick" | "endTick">
+  >;
+  ties?: Array<
+    Partial<Omit<TieData, "startTick" | "endTick">> & Pick<TieData, "startTick" | "endTick">
+  >;
   hairpins?: Array<
-    Partial<Omit<Hairpin, "startTick" | "endTick">> & Pick<Hairpin, "startTick" | "endTick">
+    Partial<Omit<HairpinData, "startTick" | "endTick">> & Pick<HairpinData, "startTick" | "endTick">
   >;
   partGroups?: Array<PartGroup>;
 }
 
 /** 小さな楽譜を宣言から組み立てる。ルールのテストで、要る要素だけを書くために使う。 */
-export function buildScore(spec: ScoreSpec = {}): Score {
+export function buildScore(spec: ScoreSpec = {}): ScoreData {
   const parts = (spec.parts ?? [{}]).map((p, i) => ({
     id: p.id ?? `P${i + 1}`,
     name: p.name ?? `Part ${i + 1}`,
@@ -105,6 +111,35 @@ export function buildScore(spec: ScoreSpec = {}): Score {
       }),
     );
     startTick += ticks;
+  }
+
+  const referenced = [
+    ...(spec.chords ?? []),
+    ...(spec.rests ?? []),
+    ...(spec.annotations ?? []),
+    ...(spec.barlines ?? []),
+    ...(spec.keySignatures ?? []),
+  ];
+  const measureCount = Math.max(1, ...referenced.map((p) => p.measure ?? 1));
+  const firstTickIn = (serial: number): number =>
+    Math.min(...referenced.filter((p) => p.measure === serial).map((p) => p.tick ?? 0));
+  while (measures.length < measureCount) {
+    const serial = measures.length + 1;
+    const previous = measures[serial - 2]?.startTick;
+    if (previous === undefined) {
+      startTick = 0;
+    } else {
+      // 要素が指していない小節は、次に指されている小節までを等分した位置に置く
+      let next = serial;
+      while (!Number.isFinite(firstTickIn(next))) {
+        next++;
+      }
+      const even = previous + (firstTickIn(next) - previous) / (next - serial + 1);
+      startTick = Math.max(startTick, even);
+    }
+    measures.push(
+      builder.addMeasure({ label: String(serial), startTick, ticks: 0, timeSignature: null }),
+    );
   }
 
   const place = (p: PlacedSpec): { tick: number; measure: number } => {
@@ -148,14 +183,8 @@ export function buildScore(spec: ScoreSpec = {}): Score {
     builder.addKeySignature(k.staff ?? 0, { at: place(k), fifths: k.fifths });
   }
   for (const a of spec.annotations ?? []) {
-    const { staff, partId, text, tick: _tick, measure: _measure, ...hints } = a;
-    const scope: AnnotationScope =
-      staff !== undefined
-        ? { type: "staff", staff }
-        : partId !== undefined
-          ? { type: "part", partId }
-          : { type: "score" };
-    builder.addAnnotation({ at: place(a), scope, text, hints });
+    const { staff = null, text, tick: _tick, measure: _measure, ...hints } = a;
+    builder.addAnnotation({ at: place(a), staff, text, hints });
   }
   for (const s of spec.slurs ?? []) {
     const { startTick, endTick, ...rest } = s;

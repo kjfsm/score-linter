@@ -1,6 +1,6 @@
-import { defineRule } from "../engine.ts";
+import type { Barline } from "@score-linter/score-model";
 
-const TOP_STAFF = 0;
+import { defineRule } from "../engine.ts";
 
 export const repeatBarlineMatch = defineRule({
   id: "repeat-barline-match",
@@ -38,26 +38,21 @@ export const repeatBarlineMatch = defineRule({
   },
   run({ score, report }) {
     // 終了リピートだけなら曲頭からの反復として正しい。開いたまま閉じない開始だけを報告する。
-    let open: { measure: number; tick: number } | null = null;
-    const unclosed = (at: { measure: number; tick: number }) =>
-      report({
-        at: { staff: TOP_STAFF, ...at },
-        messageId: "unclosed",
-      });
-    for (const bar of score.staves[TOP_STAFF]?.barlines ?? []) {
+    let open: Barline | null = null;
+    for (const bar of score.staves[0]?.barlines ?? []) {
       if (bar.kind === "repeat-start") {
         if (open) {
-          unclosed(open);
+          report({ at: open, messageId: "unclosed" });
         }
-        open = { measure: bar.measure, tick: bar.tick };
+        open = bar;
       } else if (bar.kind === "repeat-end") {
         open = null;
       } else if (bar.kind === "repeat-both") {
-        open = { measure: bar.measure, tick: bar.tick };
+        open = bar;
       }
     }
     if (open) {
-      unclosed(open);
+      report({ at: open, messageId: "unclosed" });
     }
   },
 });

@@ -1,6 +1,7 @@
-import { hairpinsOn, measureAt } from "@score-linter/score-model";
+import type { Hairpin } from "@score-linter/score-model";
 
 import { defineRule } from "../engine.ts";
+import { ticksOfSpan } from "./support/common.ts";
 
 export const overlappingHairpins = defineRule({
   id: "overlapping-hairpins",
@@ -39,23 +40,23 @@ export const overlappingHairpins = defineRule({
     ],
   },
   run({ score, report }) {
-    for (const { index: staff } of score.staves) {
-      let previous: { startTick: number; endTick: number } | null = null;
-      for (const hp of hairpinsOn(score, staff)) {
-        if (previous && hp.startTick < previous.endTick) {
+    for (const staff of score.staves) {
+      let previous: Hairpin | null = null;
+      for (const hairpin of staff.hairpins) {
+        const { start, end } = hairpin;
+        if (previous && start.tick < previous.end.tick) {
           report({
-            at: { staff, measure: measureAt(score, hp.startTick)?.serial ?? 0, tick: hp.startTick },
+            at: start,
             messageId: "overlapping",
             detail: {
-              previousStartTick: previous.startTick,
-              previousEndTick: previous.endTick,
-              startTick: hp.startTick,
-              endTick: hp.endTick,
+              previousStartTick: previous.start.tick,
+              previousEndTick: previous.end.tick,
+              ...ticksOfSpan(hairpin),
             },
           });
         }
-        if (!previous || hp.endTick > previous.endTick) {
-          previous = hp;
+        if (!previous || end.tick > previous.end.tick) {
+          previous = hairpin;
         }
       }
     }

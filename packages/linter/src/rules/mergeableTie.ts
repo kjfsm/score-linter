@@ -1,14 +1,5 @@
-import type { Chord } from "@score-linter/score-model";
-import {
-  annotationsOn,
-  hairpinsOn,
-  measureAt,
-  tiesOn,
-  voiceEventsIn,
-} from "@score-linter/score-model";
-
 import { defineRule } from "../engine.ts";
-import { DURATION_NAMES, beatCrossing, metersBySerial, noteValueTicks } from "./support/meter.ts";
+import { beatCrossing, DURATION_NAMES, metersBySerial, noteValueTicks } from "./support/meter.ts";
 
 const note = { pitch: 60, tpc: 14, line: 0, accidentalShown: false };
 
@@ -24,7 +15,8 @@ export const mergeableTie = defineRule({
   },
   options: {},
   messages: {
-    mergeable: "{first}と{second}のタイは 1 つの{merged}で書けます",
+    mergeable: ({ first, second, merged }: { first: string; second: string; merged: string }) =>
+      `${first}と${second}のタイは 1 つの${merged}で書けます`,
   },
   examples: {
     invalid: [
@@ -56,35 +48,25 @@ export const mergeableTie = defineRule({
   },
   run({ score, report }) {
     const meters = metersBySerial(score);
-    for (const { index: staff } of score.staves) {
-      const ties = tiesOn(score, staff);
+    for (const staff of score.staves) {
       // 後ろの音に注記やヘアピンの端があれば、タイで分けている理由があるとみなす
-      const markedTicks = new Set(annotationsOn(score, staff).map((a) => a.tick));
-      for (const h of hairpinsOn(score, staff)) {
-        markedTicks.add(h.startTick).add(h.endTick);
+      const markedTicks = new Set(staff.marks.map((m) => m.tick));
+      for (const { start, end } of staff.hairpins) {
+        markedTicks.add(start.tick).add(end.tick);
       }
-      const seen = new Set<string>();
-      for (const tie of ties) {
-        const key = `${tie.voice}:${tie.startTick}:${tie.endTick}`;
-        if (seen.has(key)) {
+      for (const first of staff.chords) {
+        const second = first.next;
+        const meter = meters[first.measure.serial];
+        if (!second || second.measure !== first.measure || !meter) {
           continue;
         }
-        seen.add(key);
-
-        const measure = measureAt(score, tie.startTick);
-        const meter = measure ? meters[measure.serial] : null;
-        if (!measure || !meter || markedTicks.has(tie.endTick)) {
+        const tied =
+          first.notes.length > 0 &&
+          first.notes.length === second.notes.length &&
+          first.notes.every((n) => n.tieForward?.end.chord === second);
+        if (!tied || markedTicks.has(second.tick) || second.articulations.length > 0) {
           continue;
         }
-        const events = voiceEventsIn(score, staff, tie.voice, measure.serial);
-        const at = (tick: number) =>
-          events.find((e): e is Chord => e.type === "chord" && e.tick === tick);
-        const first = at(tie.startTick);
-        const second = at(tie.endTick);
-        if (!first || !second || second.articulations.length > 0) {
-          continue;
-        }
-
         const firstTicks = noteValueTicks(first.duration, first.tuplet);
         const secondTicks = noteValueTicks(second.duration, second.tuplet);
         if (firstTicks === null || secondTicks === null) {
@@ -93,13 +75,6 @@ export const mergeableTie = defineRule({
         if (first.tick + firstTicks !== second.tick) {
           continue;
         }
-        const tiedNotes = ties.filter(
-          (t) => t.voice === tie.voice && t.startTick === first.tick && t.endTick === second.tick,
-        ).length;
-        if (tiedNotes < first.notes.length || first.notes.length !== second.notes.length) {
-          continue;
-        }
-
         const mergedTicks = firstTicks + secondTicks;
         const mergedName = DURATION_NAMES[mergedTicks];
         const onset = first.tick - meter.startTick;
@@ -107,7 +82,7 @@ export const mergeableTie = defineRule({
           continue;
         }
         report({
-          at: { staff, measure: first.measure, tick: first.tick },
+          at: first,
           messageId: "mergeable",
           data: {
             first: String(DURATION_NAMES[firstTicks]),

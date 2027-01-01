@@ -1,5 +1,10 @@
 import type { BarLineTypeName, Chord, Tie } from "@score-linter/musescore-api-types";
-import type { Articulation, BarlineKind, KnownArticulation, Note } from "@score-linter/score-model";
+import type {
+  Articulation,
+  BarlineKind,
+  KnownArticulation,
+  NoteData,
+} from "@score-linter/score-model";
 
 const SMUFL_DYNAMIC: Record<string, string> = {
   dynamicPPPPP: "ppppp",
@@ -40,7 +45,7 @@ export function dynamicText(raw: string): string {
   return raw.replace(SMUFL_NAME_RE, (name) => SMUFL_DYNAMIC[name] ?? name);
 }
 
-export function notesOf(chord: Chord): Array<Note> {
+export function notesOf(chord: Chord): Array<NoteData> {
   return (chord.notes ?? []).map((note) => ({
     pitch: typeof note.pitch === "number" ? note.pitch : null,
     tpc: note.tpc,

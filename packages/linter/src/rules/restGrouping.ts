@@ -1,5 +1,4 @@
 import type { Rest, VoiceEvent } from "@score-linter/score-model";
-import { voiceEventsIn } from "@score-linter/score-model";
 
 import { defineRule } from "../engine.ts";
 import type { Report } from "../types.ts";
@@ -10,6 +9,15 @@ import {
   metersBySerial,
   noteValueTicks,
 } from "./support/meter.ts";
+
+const MESSAGES = {
+  hidesBeat: (d: { position: string; name: string; split: string | null }) => {
+    const suggestion = d.split === null ? "" : `。${d.split}に分けることを推奨します`;
+    return `${d.position} からの${d.name}が拍の頭を隠しています${suggestion}`;
+  },
+  mergeable: ({ count, name }: { count: number; name: string }) =>
+    `${count} 個の休符を 1 つの${name}にまとめられます`,
+};
 
 const restName = (ticks: number) => DURATION_NAMES[ticks]?.replace("音符", "休符") ?? null;
 
@@ -71,8 +79,7 @@ const isTimedRest = (t: Timed): t is Timed & { event: Rest; ticks: number } =>
 function checkRests(
   events: ReadonlyArray<VoiceEvent>,
   meter: Meter,
-  staff: number,
-  report: (report: Report<"hidesBeat" | "hidesBeatSplit" | "mergeable">) => void,
+  report: (report: Report<typeof MESSAGES>) => void,
 ): void {
   const timed: Array<Timed> = events.map((event) => ({
     event,
@@ -87,12 +94,12 @@ function checkRests(
     const split = restSplit(onset, ticks, meter).map(restName);
     const splitLabel = split.every((n) => n !== null) ? split.join("+") : null;
     report({
-      at: { staff, measure: event.measure, tick: event.tick },
-      messageId: splitLabel ? "hidesBeatSplit" : "hidesBeat",
+      at: event,
+      messageId: "hidesBeat",
       data: {
         position: beatPositionLabel(onset, meter),
         name: restName(ticks) ?? "休符",
-        split: splitLabel ?? "",
+        split: splitLabel,
       },
       detail: { onsetTicks: onset, durationTicks: ticks, timeSig: meter.timeSig },
     });
@@ -116,7 +123,7 @@ function checkRests(
     merged.push([from, to]);
     const name = to - from === meter.ticks ? "小節全体の休符" : (restName(to - from) ?? "休符");
     report({
-      at: { staff, measure: first.event.measure, tick: first.event.tick },
+      at: first.event,
       messageId: "mergeable",
       data: { count: inside.length, name },
       detail: { mergedTicks: to - from, restCount: inside.length, timeSig: meter.timeSig },
@@ -135,12 +142,7 @@ export const restGrouping = defineRule({
     docs: "拍の頭を隠す休符と、拍・小節の半分・小節全体を 1 つにまとめられる休符",
   },
   options: {},
-  messages: {
-    hidesBeat: "{position} からの{name}が拍の頭を隠しています",
-    hidesBeatSplit:
-      "{position} からの{name}が拍の頭を隠しています。{split}に分けることを推奨します",
-    mergeable: "{count} 個の休符を 1 つの{name}にまとめられます",
-  },
+  messages: MESSAGES,
   examples: {
     invalid: [
       {
@@ -179,20 +181,14 @@ export const restGrouping = defineRule({
   run({ score, report }) {
     const meters = metersBySerial(score);
     for (const staff of score.staves) {
-      staff.voices.forEach((_, voice) => {
-        for (const m of score.measures) {
-          const meter = meters[m.serial];
-          if (!meter) {
-            continue;
+      for (const voice of staff.voices) {
+        for (const measure of score.measures) {
+          const meter = meters[measure.serial];
+          if (meter) {
+            checkRests(voice.eventsIn(measure), meter, report);
           }
-          checkRests(
-            voiceEventsIn(score, staff.index, voice, m.serial),
-            meter,
-            staff.index,
-            report,
-          );
         }
-      });
+      }
     }
   },
 });

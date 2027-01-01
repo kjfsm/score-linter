@@ -1,4 +1,4 @@
-import type { Position, Score, ScoreSpec } from "@score-linter/score-model";
+import type { Measure, Place, Score, ScoreSpec, Staff } from "@score-linter/score-model";
 
 export type Severity = "error" | "warning" | "info";
 
@@ -73,20 +73,41 @@ export interface RuleMeta {
   docs?: string;
 }
 
-/** `{name}` を {@link Report.data} の値で埋める。 */
-export type MessageData = Readonly<Record<string, string | number>>;
+/** 楽譜の中の場所を文面に書くときの表し方。番号ではなく、楽譜に表示されている名前になる。 */
+export interface MessageFormat {
+  /** 「12小節目」 */
+  measure(measure: Measure): string;
+  /** 譜表が属するパートの名前。 */
+  part(staff: Staff): string;
+}
 
-export interface Report<M extends string = string> {
-  at: Position;
-  /** {@link Rule.messages} のキー。パート名と小節番号は文面に入れない。lint-app が位置から表示する。 */
-  messageId: M;
-  data?: MessageData;
+/** 文面。決まった文字列か、{@link Report} の `data` から作る関数。 */
+// 引数を never にしておくと、どんな型の data を受け取る関数も入れられる
+export type Message = string | ((data: never, format: MessageFormat) => string);
+
+export type Messages = Readonly<Record<string, Message>>;
+
+type DataOf<M extends Message> = M extends (data: infer D, format: MessageFormat) => string
+  ? [D] extends [never]
+    ? { data?: unknown } // ルールの型を問わない Rule での形
+    : { data: D }
+  : { data?: undefined };
+
+interface ReportBase {
+  /** 指摘の位置。パート名と小節番号は lint-app がここから表示するので、文面には入れない。 */
+  at: Place;
+  /** JSON と CSV に出す補足。文面には使われない。 */
   detail?: Record<string, unknown> | null;
   /** 省略すると {@link RuleMeta.severity}。 */
   severity?: Severity;
 }
 
-export interface RuleContext<S extends OptionSpecs, M extends string = string> {
+/** `messageId` は {@link Rule.messages} のキー。`data` の有無と型は、その文面が受け取るもの。 */
+export type Report<M extends Messages = Messages> = {
+  [K in keyof M & string]: ReportBase & { messageId: K } & DataOf<M[K]>;
+}[keyof M & string];
+
+export interface RuleContext<S extends OptionSpecs, M extends Messages = Messages> {
   score: Score;
   options: OptionValues<S>;
   report(report: Report<M>): void;
@@ -104,11 +125,11 @@ export interface RuleExamples {
   valid: ReadonlyArray<RuleExample>;
 }
 
-export interface Rule<S extends OptionSpecs = OptionSpecs, M extends string = string> {
+export interface Rule<S extends OptionSpecs = OptionSpecs, M extends Messages = Messages> {
   id: string;
   meta: RuleMeta;
   options: S;
-  messages: Readonly<Record<M, string>>;
+  messages: M;
   examples?: RuleExamples;
   // メソッド記法にしておくと、オプションの型が違うルールを 1 つの配列に並べられる
   run(context: RuleContext<S, M>): void;
