@@ -1,5 +1,5 @@
 import type { ChordSpec, PartGroup } from "@score-linter/score-model";
-import { buildScore } from "@score-linter/score-model";
+import { buildScore, linkScore } from "@score-linter/score-model";
 import { describe, expect, it } from "vite-plus/test";
 
 import { slurTieArticulationConsistency } from "../src/rules/slurTieArticulationConsistency.ts";
@@ -19,9 +19,9 @@ describe("slur-tie-articulation-consistency", () => {
     const score = buildScore({
       parts: names("Vn1", "Vn2"),
       chords: [
-        { staff: 0, tick: 0, duration: q, articulations: ["Staccato"] },
+        { staff: 0, tick: 0, duration: q, articulations: ["staccato"] },
         { staff: 0, tick: 480, duration: q },
-        { staff: 1, tick: 0, duration: q, articulations: ["Staccato"] },
+        { staff: 1, tick: 0, duration: q, articulations: ["staccato"] },
         { staff: 1, tick: 480, duration: q },
       ],
     });
@@ -32,7 +32,7 @@ describe("slur-tie-articulation-consistency", () => {
     const score = buildScore({
       parts: names("Vn1", "Vn2"),
       chords: [
-        { staff: 0, tick: 0, duration: q, articulations: ["Staccato"] },
+        { staff: 0, tick: 0, duration: q, articulations: ["staccato"] },
         { staff: 1, tick: 0, duration: q },
       ],
     });
@@ -43,9 +43,10 @@ describe("slur-tie-articulation-consistency", () => {
     expect(issues[0]?.detail).toMatchObject({ comparedToStaffIdx: 0 });
   });
 
+  const note = { pitch: 60, tpc: 14, line: 0, accidentalShown: false };
   const twoPlainStaves: Array<ChordSpec> = [
-    { staff: 0, tick: 0, duration: q },
-    { staff: 1, tick: 0, duration: q },
+    { staff: 0, tick: 0, duration: q, notes: [note] },
+    { staff: 1, tick: 0, duration: q, notes: [note] },
   ];
 
   it("同リズムでスラー被覆が食い違うと検出する", () => {
@@ -72,7 +73,7 @@ describe("slur-tie-articulation-consistency", () => {
       chords: twoPlainStaves,
       ties: [
         { staff: 0, startTick: 0, endTick: 480, startPitch: 60, endPitch: 60 },
-        { staff: 1, startTick: 0, endTick: 480, startPitch: 57, endPitch: 57 },
+        { staff: 1, startTick: 0, endTick: 480, startPitch: 60, endPitch: 60 },
       ],
     });
     expect(run(score)).toHaveLength(0);
@@ -82,8 +83,8 @@ describe("slur-tie-articulation-consistency", () => {
     const score = buildScore({
       parts: names("Vc", "Cb"),
       chords: [
-        { staff: 0, tick: 0, duration: q, articulations: ["上スタッカート"] },
-        { staff: 1, tick: 0, duration: q, articulations: ["上アクセント"] },
+        { staff: 0, tick: 0, duration: q, articulations: ["staccato"] },
+        { staff: 1, tick: 0, duration: q, articulations: ["accent"] },
       ],
     });
     expect(run(score)).toHaveLength(1);
@@ -93,7 +94,7 @@ describe("slur-tie-articulation-consistency", () => {
     const score = buildScore({
       parts: names("Vn1", "Vn2"),
       chords: [
-        { staff: 0, tick: 0, duration: q, articulations: ["Staccato"] },
+        { staff: 0, tick: 0, duration: q, articulations: ["staccato"] },
         { staff: 1, tick: 0, duration: half },
       ],
     });
@@ -103,7 +104,7 @@ describe("slur-tie-articulation-consistency", () => {
   it("同じ長さでも一方が休符なら同じリズムとみなさない", () => {
     const score = buildScore({
       parts: names("Vn1", "Vn2"),
-      chords: [{ staff: 0, tick: 0, duration: q, articulations: ["Staccato"] }],
+      chords: [{ staff: 0, tick: 0, duration: q, articulations: ["staccato"] }],
       rests: [{ staff: 1, tick: 0, duration: q }],
     });
     expect(run(score)).toHaveLength(0);
@@ -123,7 +124,7 @@ describe("slur-tie-articulation-consistency の比較範囲オプション", () 
         staff,
         tick: 0,
         duration: q,
-        ...(staff === 0 ? { articulations: ["Staccato"] } : {}),
+        ...(staff === 0 ? { articulations: ["staccato"] } : {}),
       })),
     });
 
@@ -174,21 +175,21 @@ describe("slur-tie-articulation-consistency の比較範囲オプション", () 
 });
 
 describe("bracketGroupKeyOf", () => {
-  const scoreOf = (partGroups: Array<PartGroup>) =>
-    buildScore({ parts: Array.from({ length: 6 }, (_, i) => ({ name: `P${i}` })), partGroups });
+  /** 譜表の番号からキーを引く関数。6 段の楽譜で試す。 */
+  const keysOf = (partGroups: Array<PartGroup>, symbols: Array<string>) => {
+    const parts = Array.from({ length: 6 }, (_, i) => ({ name: `P${i}` }));
+    const score = linkScore(buildScore({ parts, partGroups }));
+    const keyOf = bracketGroupKeyOf(score, symbols);
+    return keyOf && ((staff: number) => keyOf(score.staves[staff]!));
+  };
 
   it("該当する括弧が無ければ null を返す（呼び出し側が全体比較へフォールバックする）", () => {
-    expect(bracketGroupKeyOf(scoreOf([]), ["bracket"])).toBeNull();
-    expect(
-      bracketGroupKeyOf(scoreOf([{ symbol: "brace", firstStaff: 0, staffCount: 2 }]), ["bracket"]),
-    ).toBeNull();
+    expect(keysOf([], ["bracket"])).toBeNull();
+    expect(keysOf([{ symbol: "brace", firstStaff: 0, staffCount: 2 }], ["bracket"])).toBeNull();
   });
 
   it("覆う譜表が同じキーになり、外の譜表は null になる", () => {
-    const keyOf = bracketGroupKeyOf(
-      scoreOf([{ symbol: "bracket", firstStaff: 0, staffCount: 3 }]),
-      ["bracket"],
-    );
+    const keyOf = keysOf([{ symbol: "bracket", firstStaff: 0, staffCount: 3 }], ["bracket"]);
     expect(keyOf).not.toBeNull();
     expect(keyOf!(0)).toBe(keyOf!(1));
     expect(keyOf!(0)).toBe(keyOf!(2));
@@ -202,23 +203,23 @@ describe("bracketGroupKeyOf", () => {
   ];
 
   it("入れ子では内側（staffCount が小さいほう）が勝つ", () => {
-    const keyOf = bracketGroupKeyOf(scoreOf(nested), ["bracket", "square"])!;
+    const keyOf = keysOf(nested, ["bracket", "square"])!;
     expect(keyOf(0)).toBe(keyOf(1));
     expect(keyOf(2)).toBe(keyOf(3));
     expect(keyOf(0)).not.toBe(keyOf(2));
   });
 
   it("種類を絞ると内側の括弧が無視され、外側の粒度になる", () => {
-    const keyOf = bracketGroupKeyOf(scoreOf(nested), ["bracket"])!;
+    const keyOf = keysOf(nested, ["bracket"])!;
     expect(keyOf(0)).toBe(keyOf(3));
   });
 
   it("1 譜表しか覆わない括弧は候補から外す（外側の括弧を覆い隠して無検出にしないため）", () => {
-    const keyOf = bracketGroupKeyOf(
-      scoreOf([
+    const keyOf = keysOf(
+      [
         { symbol: "bracket", firstStaff: 0, staffCount: 3 },
         { symbol: "square", firstStaff: 1, staffCount: 1 },
-      ]),
+      ],
       ["bracket", "square"],
     )!;
     // staff 1 は square(1,1) ではなく外側の bracket に属する

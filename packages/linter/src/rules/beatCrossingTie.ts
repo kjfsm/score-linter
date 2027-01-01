@@ -26,7 +26,15 @@ export const beatCrossingTie = defineRule({
   },
   options: {},
   messages: {
-    crossing: "{position} から始まる{noteName}が{crossed}をまたいでいます。{suggestion}",
+    crossing: (d: {
+      position: string;
+      noteName: string;
+      crossed: string;
+      split: string | null;
+    }) => {
+      const suggestion = d.split === null ? "" : `${d.split}のタイに分割することを推奨します`;
+      return `${d.position} から始まる${d.noteName}が${d.crossed}をまたいでいます。${suggestion}`;
+    },
   },
   examples: {
     invalid: [
@@ -57,70 +65,58 @@ export const beatCrossingTie = defineRule({
     const meters = metersBySerial(score);
 
     for (const staff of score.staves) {
-      for (const voice of staff.voices) {
-        for (const ev of voice.events) {
-          if (ev.type !== "chord") {
-            continue;
-          }
-          const meter = meters[ev.measure];
-          if (!meter) {
-            continue;
-          }
-
-          const onset = ev.tick - meter.startTick;
-          if (onset < 0) {
-            continue;
-          }
-
-          const durTicks = noteValueTicks(ev.duration, ev.tuplet);
-          if (durTicks === null) {
-            continue;
-          }
-          const crossing = beatCrossing(onset, durTicks, meter);
-          if (!crossing) {
-            continue;
-          }
-          const { crossesPrimary, crossesBarline } = crossing;
-          const end = onset + durTicks;
-
-          const severity: Severity = crossesBarline || crossesPrimary ? "warning" : "info";
-
-          // 小節線をまたぐときは、まず小節線で切り、残りは次の小節の 1 断片として出すに留める
-          // （次の小節の拍子は別なので）
-          const inMeasureEnd = crossesBarline ? meter.ticks : end;
-          const segments = splitSegments(onset, inMeasureEnd, meter.beatUnit);
-          if (crossesBarline) {
-            segments.push(end - meter.ticks);
-          }
-
-          const position = beatPositionLabel(onset, meter);
-          const crossed = crossedBoundariesLabel(
-            onset,
-            inMeasureEnd,
-            meter.beatUnit,
-            crossesBarline,
-          );
-          const noteName = DURATION_NAMES[durTicks] ?? "音符";
-          const after = describeSplit(segments);
-          const suggestion = after ? `${after}のタイに分割することを推奨します` : "";
-
-          report({
-            at: { staff: staff.index, measure: ev.measure, tick: ev.tick },
-            severity,
-            messageId: "crossing",
-            data: { position, noteName, crossed, suggestion },
-            detail: {
-              position,
-              crossedBeats: crossed,
-              onsetTicks: onset,
-              durationTicks: durTicks,
-              suggestedSplit: segments,
-              crossesPrimaryBoundary: crossesPrimary,
-              crossesBarline,
-              timeSig: meter.timeSig,
-            },
-          });
+      for (const chord of staff.chords) {
+        const meter = meters[chord.measure.serial];
+        if (!meter) {
+          continue;
         }
+
+        const onset = chord.tick - meter.startTick;
+        if (onset < 0) {
+          continue;
+        }
+
+        const durTicks = noteValueTicks(chord.duration, chord.tuplet);
+        if (durTicks === null) {
+          continue;
+        }
+        const crossing = beatCrossing(onset, durTicks, meter);
+        if (!crossing) {
+          continue;
+        }
+        const { crossesPrimary, crossesBarline } = crossing;
+        const end = onset + durTicks;
+
+        const severity: Severity = crossesBarline || crossesPrimary ? "warning" : "info";
+
+        // 小節線をまたぐときは、まず小節線で切り、残りは次の小節の 1 断片として出すに留める
+        // （次の小節の拍子は別なので）
+        const inMeasureEnd = crossesBarline ? meter.ticks : end;
+        const segments = splitSegments(onset, inMeasureEnd, meter.beatUnit);
+        if (crossesBarline) {
+          segments.push(end - meter.ticks);
+        }
+
+        const position = beatPositionLabel(onset, meter);
+        const crossed = crossedBoundariesLabel(onset, inMeasureEnd, meter.beatUnit, crossesBarline);
+        const noteName = DURATION_NAMES[durTicks] ?? "音符";
+
+        report({
+          at: chord,
+          severity,
+          messageId: "crossing",
+          data: { position, noteName, crossed, split: describeSplit(segments) },
+          detail: {
+            position,
+            crossedBeats: crossed,
+            onsetTicks: onset,
+            durationTicks: durTicks,
+            suggestedSplit: segments,
+            crossesPrimaryBoundary: crossesPrimary,
+            crossesBarline,
+            timeSig: meter.timeSig,
+          },
+        });
       }
     }
   },

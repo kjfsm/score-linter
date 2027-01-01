@@ -1,4 +1,4 @@
-import { voiceEventsIn } from "@score-linter/score-model";
+import type { Measure, Staff, VoiceEvent } from "@score-linter/score-model";
 
 import { defineRule } from "../engine.ts";
 
@@ -41,40 +41,42 @@ export const fermataConsistency = defineRule({
     ],
   },
   run({ score, report }) {
-    const withFermata = new Map<number, { staves: Set<number>; tick: number }>();
+    const withFermata = new Map<Measure, { staves: Set<Staff>; first: VoiceEvent }>();
     for (const staff of score.staves) {
       for (const voice of staff.voices) {
-        for (const e of voice.events) {
-          if (!e.fermata) {
+        for (const event of voice.events) {
+          if (!event.fermata) {
             continue;
           }
-          const entry = withFermata.get(e.measure);
+          const entry = withFermata.get(event.measure);
           if (!entry) {
-            withFermata.set(e.measure, { staves: new Set([staff.index]), tick: e.tick });
-          } else {
-            entry.staves.add(staff.index);
-            entry.tick = Math.min(entry.tick, e.tick);
+            withFermata.set(event.measure, { staves: new Set([staff]), first: event });
+            continue;
+          }
+          entry.staves.add(staff);
+          if (event.tick < entry.first.tick) {
+            entry.first = event;
           }
         }
       }
     }
     // 位置は比べない。全休符の上のフェルマータは小節の頭に付き、旋律の音符のフェルマータと位置がずれる。
     // 譜表ではなくパートで比べる。ピアノは片手の譜表にだけフェルマータを書くことがある
-    for (const [measure, { staves, tick }] of [...withFermata].sort((a, b) => a[0] - b[0])) {
+    for (const [measure, { staves, first }] of withFermata) {
       for (const part of score.parts) {
         if (part.staves.some((s) => staves.has(s))) {
           continue;
         }
         const played = part.staves.find((s) =>
-          score.staves[s]?.voices.some((_, v) => voiceEventsIn(score, s, v, measure).length > 0),
+          s.voices.some((v) => v.eventsIn(measure).length > 0),
         );
-        if (played === undefined) {
+        if (!played) {
           continue;
         }
         report({
-          at: { staff: played, measure, tick },
+          at: { tick: first.tick, measure, staff: played },
           messageId: "missing",
-          detail: { stavesWithFermata: [...staves].sort((a, b) => a - b) },
+          detail: { stavesWithFermata: [...staves].map((s) => s.index).sort((a, b) => a - b) },
         });
       }
     }

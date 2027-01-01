@@ -1,6 +1,7 @@
 import type { Issue, Rule, RuleTiming, Severity } from "@score-linter/linter";
 import { createLinter } from "@score-linter/linter";
-import type { Score } from "@score-linter/score-model";
+import type { ScoreData } from "@score-linter/score-model";
+import { linkScore } from "@score-linter/score-model";
 
 import { describeRule, ruleCatalog } from "./catalog.ts";
 import type { RuleCatalog, RuleInfo } from "./catalog.ts";
@@ -39,7 +40,7 @@ export interface LintApp extends SettingsOps {
   /** ルールの並びのまま。 */
   readonly ruleInfos: Array<RuleInfo>;
   readonly catalog: RuleCatalog;
-  lint(score: Score, settings: Settings, request?: LintRequest): LintOutcome;
+  lint(data: ScoreData, settings: Settings, request?: LintRequest): LintOutcome;
 }
 
 function diagnosticIssue({ id, message, measure }: HostDiagnostic): Issue {
@@ -62,7 +63,8 @@ export function createLintApp(rules: ReadonlyArray<Rule>): LintApp {
     rules,
     ruleInfos,
     catalog: ruleCatalog(ruleInfos),
-    lint(score, settings, request = {}) {
+    lint(data, settings, request = {}) {
+      const score = linkScore(data);
       const { now, diagnostics = [] } = request;
       // 時計は createLinter の引数でしか渡せず、呼ぶたびに渡される時計が違いうるので、その都度作る
       const result = (now ? createLinter(rules, { now }) : linter).lint(score, settings);

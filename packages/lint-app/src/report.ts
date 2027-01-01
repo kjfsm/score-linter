@@ -1,7 +1,7 @@
 import type { Issue, IssueCategory, Severity } from "@score-linter/linter";
 import { compareSeverity } from "@score-linter/linter";
 import type { Score } from "@score-linter/score-model";
-import { measureBySerial, partOfStaff, stableSortBy } from "@score-linter/score-model";
+import { stableSortBy } from "@score-linter/score-model";
 
 /**
  * 表示する指摘 1 件。どのホストもこの形を受け取って並べるだけにする。
@@ -35,33 +35,7 @@ function compareIssues(a: ReportedIssue, b: ReportedIssue): number {
 }
 
 const labelOf = (score: Score, serial: number): string =>
-  measureBySerial(score, serial)?.label ?? (serial > 0 ? String(serial) : "");
-
-export function measureText(label: string): string {
-  return `${label}小節目`;
-}
-
-/**
- * メッセージの中の位置のプレースホルダを、表示用の文字に置き換える。ルールはパート名や
- * 小節番号を知らないまま、detail の値を指してメッセージを書ける。
- * - `{{measure:key}}` → detail[key] の通し番号が指す小節（「12小節目」）
- * - `{{part:key}}` → detail[key] の譜表が属するパート名
- */
-function resolveMessage(score: Score, issue: Issue): string {
-  return issue.message.replace(
-    /\{\{(measure|part):(\w+)\}\}/g,
-    (whole, kind: string, key: string) => {
-      const value = issue.detail?.[key];
-      if (typeof value !== "number") {
-        return whole;
-      }
-      if (kind === "measure") {
-        return measureText(labelOf(score, value));
-      }
-      return partOfStaff(score, value)?.name ?? `Staff ${value + 1}`;
-    },
-  );
-}
+  score.measures[serial - 1]?.label ?? (serial > 0 ? String(serial) : "");
 
 /** linter の指摘に表示の情報を付け、どのホストでも同じ順に並べる。 */
 export function presentIssues(score: Score, issues: ReadonlyArray<Issue>): Array<ReportedIssue> {
@@ -71,9 +45,9 @@ export function presentIssues(score: Score, issues: ReadonlyArray<Issue>): Array
       ruleId: issue.ruleId,
       severity: issue.severity,
       category: issue.category,
-      message: resolveMessage(score, issue),
+      message: issue.message,
       partId: issue.at.partId,
-      partName: staff === null ? "" : (partOfStaff(score, staff)?.name ?? `Staff ${staff + 1}`),
+      partName: staff === null ? "" : (score.staves[staff]?.part.name ?? ""),
       staffIdx: staff ?? -1,
       measure: issue.at.measure,
       measureLabel: issue.at.measure > 0 ? labelOf(score, issue.at.measure) : "",

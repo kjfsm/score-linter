@@ -3,7 +3,7 @@ import type { FileResult, LintApp } from "@score-linter/lint-app";
 import type { Rule, Severity } from "@score-linter/linter";
 import { builtinRules, compareSeverity } from "@score-linter/linter";
 import { readMusicXmlBytes } from "@score-linter/reader-musicxml";
-import type { Score } from "@score-linter/score-model";
+import type { ScoreData } from "@score-linter/score-model";
 
 import {
   assertKnownRules,
@@ -124,7 +124,7 @@ export function run(
   });
 
   const results: Array<FileResult> = [];
-  const scores: Array<{ file: string; score: Score }> = [];
+  const scores: Array<{ file: string; score: ScoreData }> = [];
   let failed = false;
 
   for (const file of options.files) {

@@ -1,6 +1,5 @@
-import { measureAt } from "@score-linter/score-model";
-
 import { defineRule } from "../engine.ts";
+import { ticksOfSpan } from "./support/common.ts";
 
 export const slurSingleNote = defineRule({
   id: "slur-single-note",
@@ -21,19 +20,12 @@ export const slurSingleNote = defineRule({
     valid: [{ score: { chords: [{ tick: 0 }], slurs: [{ startTick: 0, endTick: 480 }] } }],
   },
   run({ score, report }) {
-    for (const slur of score.slurs) {
-      if (slur.startTick !== slur.endTick) {
-        continue;
+    for (const staff of score.staves) {
+      for (const slur of staff.slurs) {
+        if (slur.start.tick === slur.end.tick) {
+          report({ at: slur.start, messageId: "singleNote", detail: ticksOfSpan(slur) });
+        }
       }
-      report({
-        at: {
-          staff: slur.staff,
-          measure: measureAt(score, slur.startTick)?.serial ?? 0,
-          tick: slur.startTick,
-        },
-        messageId: "singleNote",
-        detail: { startTick: slur.startTick, endTick: slur.endTick },
-      });
     }
   },
 });

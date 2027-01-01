@@ -6,7 +6,7 @@ import type { MuseScore } from "@score-linter/musescore-plugin-kit";
 import { connect } from "@score-linter/musescore-plugin-kit";
 import { readMuseScore } from "@score-linter/reader-musescore";
 import type { MuseScoreOrigins } from "@score-linter/reader-musescore";
-import type { Score } from "@score-linter/score-model";
+import type { ScoreData } from "@score-linter/score-model";
 
 export const app = createLintApp(builtinRules);
 
@@ -19,7 +19,7 @@ export interface LintRun {
   parts: Array<{ id: string; name: string }>;
   /** 計測を頼まれたときだけ埋まる。 */
   perfText: string;
-  score: Score;
+  score: ScoreData;
   origins: MuseScoreOrigins;
 }
 

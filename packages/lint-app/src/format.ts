@@ -1,6 +1,7 @@
 import type { Severity } from "@score-linter/linter";
+import { measureText } from "@score-linter/linter";
 
-import { countBySeverity, measureText } from "./report.ts";
+import { countBySeverity } from "./report.ts";
 import type { ReportedIssue } from "./report.ts";
 
 export interface FileResult {

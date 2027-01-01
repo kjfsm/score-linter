@@ -4,6 +4,7 @@ import type {
   Score as MsScore,
   PlayingTechniqueTypeName,
   Segment,
+  Spanner,
   ConnectedHelpers,
 } from "@score-linter/musescore-plugin-kit";
 import {
@@ -34,16 +35,17 @@ import {
 } from "@score-linter/musescore-plugin-kit";
 import type {
   AnnotationHints,
+  At,
   PartGroupSymbol,
   PartInit,
-  Score,
+  ScoreData,
   ScoreBuilder,
   Technique,
   TimeSignature,
 } from "@score-linter/score-model";
 import { createScoreBuilder } from "@score-linter/score-model";
 
-import { barlineKindOf, dynamicText, notesOf, tiePitches } from "./elements.ts";
+import { articulationOf, barlineKindOf, dynamicText, notesOf, tiePitches } from "./elements.ts";
 
 /**
  * 指摘を MuseScore の楽譜へ引き戻すための手がかり。ルールには渡さない。
@@ -55,7 +57,7 @@ export interface MuseScoreOrigins {
 }
 
 export interface MuseScoreRead {
-  score: Score;
+  score: ScoreData;
   origins: MuseScoreOrigins;
   /** 読み取りの途中で失敗した小節の通し番号。その小節の要素は途中までしか入っていない。 */
   unreadMeasures: Array<number>;
@@ -168,6 +170,7 @@ function readAnnotations(
   helpers: ConnectedHelpers,
   builder: ScoreBuilder,
 ): void {
+  const at = { measure, tick: seg.tick };
   const annotations: ReadonlyArray<ScoreItem> = seg.annotations ?? [];
   for (const ann of annotations) {
     const raw = getAnnotationText(ann);
@@ -180,13 +183,18 @@ function readAnnotations(
     }
     const staff = getAnnotationStaffIdx(ann);
     builder.addAnnotation({
-      tick: seg.tick,
-      measure,
-      scope: staff >= 0 ? { type: "staff", staff } : { type: "score" },
+      at,
+      staff: staff >= 0 ? staff : null,
       text: isDynamic(ann) ? dynamicText(raw) : raw,
       hints,
     });
   }
+}
+
+/** スパナーの両端。Score は両端を tick だけで持つので、measure は始点の小節でよい。 */
+function spanOf(spanner: Spanner, measure: number): { start: At; end: At } {
+  const { startTick, endTick } = getSpannerRange(spanner);
+  return { start: { measure, tick: startTick }, end: { measure, tick: endTick } };
 }
 
 // elementAt は QML と C++ の境界を越えるので 1 track につき 1 回に抑える（走査時間は
@@ -201,6 +209,7 @@ function readStaff(
   helpers: ConnectedHelpers,
   builder: ScoreBuilder,
 ): void {
+  const at = { measure, tick: seg.tick };
   for (let voice = 0; voice < VOICES_PER_STAFF; voice++) {
     trackElements[voice] = seg.elementAt(staffVoiceToTrack(staff, voice));
   }
@@ -216,8 +225,7 @@ function readStaff(
     }
 
     const common = {
-      tick: seg.tick,
-      measure,
+      at,
       duration: el.duration
         ? { numerator: el.duration.numerator, denominator: el.duration.denominator }
         : null,
@@ -231,20 +239,18 @@ function readStaff(
     builder.addChord(staff, voice, {
       ...common,
       notes: notesOf(el),
-      // subtypeName() は符尾の向きで「上スタッカート」「下スタッカート」のような配置違いを返すが、
-      // 記号としては同じ
-      articulations: getArticulationNames(el).map((name) => name.replace(/^[上下]/, "")),
+      articulations: getArticulationNames(el).map(articulationOf),
     });
     for (const note of el.notes ?? []) {
       const tie = note.tieForward;
       if (tie) {
-        builder.addTie({ staff, voice, ...getSpannerRange(tie), ...tiePitches(tie) });
+        builder.addTie({ staff, voice, ...spanOf(tie, measure), ...tiePitches(tie) });
       }
       for (const spanner of note.spannerForward ?? []) {
         if (isHairpin(spanner)) {
-          builder.addHairpin({ staff, ...getSpannerRange(spanner) });
+          builder.addHairpin({ staff, ...spanOf(spanner, measure) });
         } else if (isSlur(spanner)) {
-          builder.addSlur({ staff, voice, ...getSpannerRange(spanner) });
+          builder.addSlur({ staff, voice, ...spanOf(spanner, measure) });
         }
       }
     }
@@ -254,15 +260,14 @@ function readStaff(
   const key = trackElements[0];
   const fifths = isKeySig(key) && !key.generated ? helpers.keyFifths(key.actualKey) : null;
   if (fifths !== null) {
-    builder.addKeySignature(staff, { tick: seg.tick, measure, fifths });
+    builder.addKeySignature(staff, { at, fifths });
   }
 
   for (let voice = 0; voice < VOICES_PER_STAFF; voice++) {
     const el = trackElements[voice];
     if (el && isBarLine(el)) {
       builder.addBarline(staff, {
-        tick: seg.tick,
-        measure,
+        at,
         kind: barlineKindOf(helpers.barLineTypeName(el.barlineType)),
       });
       break;

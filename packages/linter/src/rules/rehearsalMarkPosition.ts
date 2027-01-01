@@ -1,7 +1,5 @@
-import { measureBySerial } from "@score-linter/score-model";
-
 import { defineRule } from "../engine.ts";
-import { ofKind } from "./support/common.ts";
+import { scoreWide } from "./support/common.ts";
 
 export const rehearsalMarkPosition = defineRule({
   id: "rehearsal-mark-position",
@@ -15,7 +13,8 @@ export const rehearsalMarkPosition = defineRule({
   },
   options: {},
   messages: {
-    notAtStart: "リハーサルマーク「{label}」が小節の頭にありません",
+    notAtStart: ({ label }: { label: string }) =>
+      `リハーサルマーク「${label}」が小節の頭にありません`,
   },
   examples: {
     invalid: [
@@ -39,19 +38,19 @@ export const rehearsalMarkPosition = defineRule({
   },
   run({ score, report }) {
     const seen = new Set<number>();
-    for (const a of ofKind(score.annotations, "rehearsal")) {
-      if (seen.has(a.tick)) {
+    for (const mark of score.rehearsals) {
+      const { tick, measure } = mark;
+      if (seen.has(tick)) {
         continue;
       }
-      seen.add(a.tick);
-      const measure = measureBySerial(score, a.measure);
-      if (!measure || measure.startTick === a.tick) {
+      seen.add(tick);
+      if (measure.startTick === tick) {
         continue;
       }
       report({
-        at: { measure: a.measure, tick: a.tick },
+        at: scoreWide(mark),
         messageId: "notAtStart",
-        data: { label: a.text.trim() },
+        data: { label: mark.label },
         detail: { measureStartTick: measure.startTick },
       });
     }
