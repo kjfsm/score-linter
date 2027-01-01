@@ -1,7 +1,5 @@
 import { defineRule } from "../engine.ts";
 
-const TOP_STAFF = 0;
-
 export const finalBarline = defineRule({
   id: "final-barline",
   meta: {
@@ -35,18 +33,11 @@ export const finalBarline = defineRule({
     ],
   },
   run({ score, report }) {
-    const bars = score.staves[TOP_STAFF]?.barlines ?? [];
-    const [head, ...rest] = bars;
-    if (!head) {
-      return;
+    // 小節線は全パートで揃うので、最上段だけを見て重複して報告しない
+    const barlines = score.staves[0]?.barlines ?? [];
+    const last = barlines[barlines.length - 1];
+    if (last && last.kind !== "final") {
+      report({ at: last, messageId: "notFinal" });
     }
-    const last = rest.reduce((best, bar) => (bar.tick > best.tick ? bar : best), head);
-    if (last.kind === "final") {
-      return;
-    }
-    report({
-      at: { staff: TOP_STAFF, measure: last.measure, tick: last.tick },
-      messageId: "notFinal",
-    });
   },
 });

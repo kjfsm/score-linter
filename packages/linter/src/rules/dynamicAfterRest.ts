@@ -1,7 +1,6 @@
-import { chordsOnStaff, measureBySerial, stableSortBy } from "@score-linter/score-model";
+import type { Chord } from "@score-linter/score-model";
 
 import { defineRule } from "../engine.ts";
-import { dynamicsAffecting, isDynamicChange } from "./support/dynamics.ts";
 
 export const dynamicAfterRest = defineRule({
   id: "dynamic-after-rest",
@@ -28,7 +27,8 @@ export const dynamicAfterRest = defineRule({
     },
   },
   messages: {
-    missing: "{restMeasures} 小節休んだあとの入りに強弱記号がありません",
+    missing: ({ restMeasures }: { restMeasures: number }) =>
+      `${restMeasures} 小節休んだあとの入りに強弱記号がありません`,
   },
   examples: {
     invalid: [
@@ -57,27 +57,29 @@ export const dynamicAfterRest = defineRule({
   },
   run({ score, options, report }) {
     const threshold = Number(options.restMeasures);
-    for (const { index: staff } of score.staves) {
-      const chords = stableSortBy(chordsOnStaff(score, staff), (a, b) => a.tick - b.tick);
-      const dynamicTicks = dynamicsAffecting(score, staff)
-        .filter((a) => !isDynamicChange(a))
-        .map((a) => a.tick);
-      let previousMeasure: number | null = null;
-      for (const chord of chords) {
-        const prev = previousMeasure;
-        previousMeasure = chord.measure;
-        if (prev === null || chord.measure - prev - 1 < threshold) {
+    for (const staff of score.staves) {
+      const dynamics = staff.dynamicsInEffect.filter((d) => d.change === null);
+      let previous: Chord | null = null;
+      for (const chord of staff.chords) {
+        const previousMeasure = previous?.measure.serial;
+        previous = chord;
+        if (previousMeasure === undefined) {
           continue;
         }
-        const restStart = measureBySerial(score, prev + 1)?.startTick ?? chord.tick;
-        if (dynamicTicks.some((t) => t >= restStart && t <= chord.tick)) {
+        const restMeasures = chord.measure.serial - previousMeasure - 1;
+        if (restMeasures < threshold) {
+          continue;
+        }
+        // 通し番号は 1 始まりなので、この添字は休みの最初の小節を指す
+        const restStart = score.measures[previousMeasure]!.startTick;
+        if (dynamics.some((d) => d.tick >= restStart && d.tick <= chord.tick)) {
           continue;
         }
         report({
-          at: { staff, measure: chord.measure, tick: chord.tick },
+          at: chord,
           messageId: "missing",
-          data: { restMeasures: chord.measure - prev - 1 },
-          detail: { restMeasures: chord.measure - prev - 1, previousMeasure: prev },
+          data: { restMeasures },
+          detail: { restMeasures, previousMeasure },
         });
       }
     }

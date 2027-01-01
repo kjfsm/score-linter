@@ -1,8 +1,5 @@
-import { tiesOn } from "@score-linter/score-model";
-
 import { defineRule } from "../engine.ts";
-import { staffChords, tieEnds } from "./support/common.ts";
-import { dynamicsOn, isDynamicChange } from "./support/dynamics.ts";
+import { isTiedFromPrevious } from "./support/common.ts";
 
 export const tieContinuationDynamic = defineRule({
   id: "tie-continuation-dynamic",
@@ -17,7 +14,8 @@ export const tieContinuationDynamic = defineRule({
   },
   options: {},
   messages: {
-    onContinuation: '強弱記号 "{text}" がタイで続くだけの音に付いています',
+    onContinuation: ({ text }: { text: string }) =>
+      `強弱記号 "${text}" がタイで続くだけの音に付いています`,
   },
   examples: {
     invalid: [
@@ -51,37 +49,19 @@ export const tieContinuationDynamic = defineRule({
     ],
   },
   run({ score, report }) {
-    for (const { index: staff } of score.staves) {
-      if (tiesOn(score, staff).length === 0) {
+    for (const staff of score.staves) {
+      if (staff.ties.length === 0) {
         continue;
       }
-      const chords = staffChords(score, staff);
-      const ties = tieEnds(score, staff);
-      const voiceCount = score.staves[staff]?.voices.length ?? 0;
-      const onlyContinued = (tick: number): boolean => {
-        let found = false;
-        for (let voice = 0; voice < voiceCount; voice++) {
-          const chord = chords.at(voice, tick);
-          if (!chord) {
-            continue;
-          }
-          if (!ties.allContinued(voice, chord)) {
-            return false;
-          }
-          found = true;
-        }
-        return found;
-      };
-      for (const a of dynamicsOn(score, staff)) {
+      for (const dynamic of staff.dynamics) {
         // 持続音の上で cresc. や dim. を始めるのは正しい書き方
-        if (isDynamicChange(a) || !onlyContinued(a.tick)) {
+        if (dynamic.change !== null) {
           continue;
         }
-        report({
-          at: { staff, measure: a.measure, tick: a.tick },
-          messageId: "onContinuation",
-          data: { text: a.text },
-        });
+        const chords = staff.chords.filter((c) => c.tick === dynamic.tick);
+        if (chords.length > 0 && chords.every(isTiedFromPrevious)) {
+          report({ at: dynamic, messageId: "onContinuation", data: { text: dynamic.text } });
+        }
       }
     }
   },

@@ -1,7 +1,7 @@
+import type { Measure } from "@score-linter/score-model";
 import { tpcToAlter, tpcToName } from "@score-linter/score-model";
 
 import { defineRule } from "../engine.ts";
-import { chordsInOrder } from "./support/spelling.ts";
 
 const fSharp = { pitch: 66, tpc: 20, line: 5, accidentalShown: true };
 
@@ -17,7 +17,7 @@ export const redundantAccidental = defineRule({
   },
   options: {},
   messages: {
-    redundant: "{name} の臨時記号は同じ小節で既に有効です",
+    redundant: ({ name }: { name: string }) => `${name} の臨時記号は同じ小節で既に有効です`,
   },
   examples: {
     invalid: [
@@ -43,10 +43,10 @@ export const redundantAccidental = defineRule({
     ],
   },
   run({ score, report }) {
-    for (const { index: staff } of score.staves) {
-      let measure = -1;
+    for (const staff of score.staves) {
+      let measure: Measure | null = null;
       const inEffect = new Map<number, { alter: number; tick: number }>();
-      for (const { chord } of chordsInOrder(score, [staff])) {
+      for (const chord of staff.chords) {
         if (chord.measure !== measure) {
           measure = chord.measure;
           inEffect.clear();
@@ -62,7 +62,7 @@ export const redundantAccidental = defineRule({
           // 同じ位置の別の声部には、それぞれに臨時記号を書くのが慣習
           if (current?.alter === alter && current.tick < chord.tick) {
             report({
-              at: { staff, measure: chord.measure, tick: chord.tick },
+              at: chord,
               messageId: "redundant",
               data: { name: tpcToName(note.tpc) },
               detail: { line: note.line, alter, previousTick: current.tick },

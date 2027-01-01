@@ -12,7 +12,6 @@ export {
   locationText,
 } from "./format.ts";
 export type { ReportedIssue } from "./report.ts";
-export { measureText } from "./report.ts";
 export type { SnapshotWriter } from "./snapshot.ts";
 export { createSnapshotWriter } from "./snapshot.ts";
 export type { Settings, SettingsView } from "./settings.ts";

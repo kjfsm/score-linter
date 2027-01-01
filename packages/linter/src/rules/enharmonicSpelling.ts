@@ -1,8 +1,7 @@
 import type { Chord } from "@score-linter/score-model";
-import { tpcToName } from "@score-linter/score-model";
+import { stableSortBy, tpcToName } from "@score-linter/score-model";
 
 import { defineRule } from "../engine.ts";
-import { chordsInOrder } from "./support/spelling.ts";
 
 const fSharp = { pitch: 66, tpc: 20, line: 5, accidentalShown: true };
 const gFlat = { pitch: 66, tpc: 8, line: 4, accidentalShown: true };
@@ -19,8 +18,10 @@ export const enharmonicSpelling = defineRule({
   },
   options: {},
   messages: {
-    simultaneous: "同じ音高を同時に違う綴りで書いています（{spellings}）",
-    consecutive: "直前と同じ音高を違う綴りで書いています（{spellings}）",
+    simultaneous: ({ spellings }: { spellings: ReadonlyArray<string> }) =>
+      `同じ音高を同時に違う綴りで書いています（${spellings.join(" / ")}）`,
+    consecutive: ({ spellings }: { spellings: ReadonlyArray<string> }) =>
+      `直前と同じ音高を違う綴りで書いています（${spellings.join(" → ")}）`,
   },
   examples: {
     invalid: [
@@ -56,63 +57,54 @@ export const enharmonicSpelling = defineRule({
   run({ score, report }) {
     // 移調楽器の記譜が実音と混ざらないよう、比べるのは同じパートの中だけ
     for (const part of score.parts) {
-      const placed = chordsInOrder(score, part.staves);
-
-      const atTick = new Map<
-        string,
-        { staff: number; tick: number; measure: number; tpcs: Set<number> }
-      >();
-      for (const { chord, staff } of placed) {
+      const chords = stableSortBy(
+        ([] as Array<Chord>).concat(...part.staves.map((s) => s.chords)),
+        (a, b) => a.tick - b.tick,
+      );
+      const byPitch = new Map<string, { chord: Chord; tpcs: Set<number> }>();
+      for (const chord of chords) {
         for (const note of chord.notes) {
           if (note.pitch === null) {
             continue;
           }
           const key = `${chord.tick}:${note.pitch}`;
-          const entry = atTick.get(key);
+          const entry = byPitch.get(key);
           if (entry) {
             entry.tpcs.add(note.tpc);
           } else {
-            atTick.set(key, {
-              staff,
-              tick: chord.tick,
-              measure: chord.measure,
-              tpcs: new Set([note.tpc]),
-            });
+            byPitch.set(key, { chord, tpcs: new Set([note.tpc]) });
           }
         }
       }
-      for (const { staff, tick, measure, tpcs } of atTick.values()) {
+      for (const { chord, tpcs } of byPitch.values()) {
         if (tpcs.size < 2) {
           continue;
         }
         const spellings = [...tpcs].sort((a, b) => b - a).map(tpcToName);
         report({
-          at: { staff, measure, tick },
+          at: chord,
           messageId: "simultaneous",
-          data: { spellings: spellings.join(" / ") },
+          data: { spellings },
           detail: { spellings },
         });
       }
 
-      const lastInVoice = new Map<string, Chord>();
-      for (const { chord, staff, voice } of placed) {
-        const key = `${staff}:${voice}`;
-        const prev = lastInVoice.get(key);
-        lastInVoice.set(key, chord);
+      for (const chord of chords) {
+        const { next } = chord;
         // 小節をまたいだ綴りの変更は、転調の書き方として許す
-        if (!prev || prev.measure !== chord.measure) {
+        if (!next || next.measure !== chord.measure) {
           continue;
         }
-        for (const note of chord.notes) {
-          const before = prev.notes.find((n) => n.pitch !== null && n.pitch === note.pitch);
+        for (const note of next.notes) {
+          const before = chord.notes.find((n) => n.pitch !== null && n.pitch === note.pitch);
           if (!before || before.tpc === note.tpc) {
             continue;
           }
           const spellings = [tpcToName(before.tpc), tpcToName(note.tpc)];
           report({
-            at: { staff, measure: chord.measure, tick: chord.tick },
+            at: next,
             messageId: "consecutive",
-            data: { spellings: spellings.join(" → ") },
+            data: { spellings },
             detail: { spellings },
           });
         }

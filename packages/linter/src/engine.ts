@@ -1,31 +1,42 @@
 import type { Score } from "@score-linter/score-model";
-import { partOfStaff } from "@score-linter/score-model";
 
 import { resolveOptions } from "./options.ts";
 import { compareSeverity } from "./severity.ts";
-import type { Issue, OptionSpecs, Preset, Report, Rule, RuleTier } from "./types.ts";
+import type {
+  Issue,
+  MessageFormat,
+  Messages,
+  OptionSpecs,
+  Preset,
+  Report,
+  Rule,
+  RuleTier,
+} from "./types.ts";
 
-/** オプションの宣言と文面のキーを `S`・`M` に保ったまま Rule を作る。型引数を書かずに済ませるための入口。 */
+/** オプションと文面の宣言を `S`・`M` に保ったまま Rule を作る。型引数を書かずに済ませるための入口。 */
 export function defineRule<
   const S extends OptionSpecs = Record<never, never>,
-  const M extends string = never,
+  const M extends Messages = Record<never, never>,
 >(rule: Rule<S, M>): Rule<S, M> {
   return rule;
 }
 
-function formatMessage(rule: Rule, report: Report): string {
-  const template = rule.messages[report.messageId];
-  if (template === undefined) {
-    throw new Error(`messages に '${report.messageId}' がありません`);
+/** 楽譜に表示されている小節番号を、文の中で使う形にする。 */
+export function measureText(label: string): string {
+  return `${label}小節目`;
+}
+
+const messageFormat: MessageFormat = {
+  measure: (measure) => measureText(measure.label),
+  part: (staff) => staff.part.name,
+};
+
+function formatMessage(rule: Rule, { messageId, data }: Report): string {
+  const message = rule.messages[messageId];
+  if (message === undefined) {
+    throw new Error(`messages に '${messageId}' がありません`);
   }
-  const data = report.data ?? {};
-  // {{measure:key}} のような lint-app のプレースホルダは \w+ に当たらないので、ここでは触れない
-  return template.replace(/\{(\w+)\}/g, (_, key: string) => {
-    if (!(key in data)) {
-      throw new Error(`'${report.messageId}' の {${key}} に渡す data がありません`);
-    }
-    return String(data[key]);
-  });
+  return typeof message === "string" ? message : message(data as never, messageFormat);
 }
 
 export interface LinterConfig {
@@ -69,24 +80,24 @@ export function isRuleEnabled(rule: Rule, config: LinterConfig = {}): boolean {
   );
 }
 
-function issueFrom(score: Score, rule: Rule, report: Report): Issue {
+function issueFrom(rule: Rule, report: Report): Issue {
   const severity = report.severity ?? rule.meta.severity;
   if (compareSeverity(severity, rule.meta.severity) < 0) {
     throw new Error(
       `meta.severity（${rule.meta.severity}）より重い ${severity} を報告しました。meta.severity を直してください`,
     );
   }
-  const staff = report.at.staff;
+  const { staff, measure, tick } = report.at;
   return {
     ruleId: rule.id,
     severity,
     category: rule.meta.category,
     message: formatMessage(rule, report),
     at: {
-      partId: staff === undefined ? null : (partOfStaff(score, staff)?.id ?? null),
-      staff: staff ?? null,
-      measure: report.at.measure,
-      tick: report.at.tick,
+      partId: staff?.part.id ?? null,
+      staff: staff?.index ?? null,
+      measure: measure.serial,
+      tick,
     },
     detail: report.detail ?? null,
   };
@@ -121,7 +132,7 @@ export function createLinter(rules: ReadonlyArray<Rule>, options: LinterOptions 
           rule.run({
             score,
             options: resolveOptions(rule.options, config.options?.[rule.id]),
-            report: (report) => found.push(issueFrom(score, rule, report)),
+            report: (report) => found.push(issueFrom(rule, report)),
           });
           issues.push(...found);
         } catch (error) {

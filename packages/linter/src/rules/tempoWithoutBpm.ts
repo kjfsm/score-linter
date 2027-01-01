@@ -1,6 +1,4 @@
 import { defineRule } from "../engine.ts";
-import { ofKind, staffOfScope } from "./support/common.ts";
-import { bpmOf } from "./support/tempo.ts";
 
 export const tempoWithoutBpm = defineRule({
   id: "tempo-without-bpm",
@@ -14,7 +12,7 @@ export const tempoWithoutBpm = defineRule({
   },
   options: {},
   messages: {
-    missing: 'テンポ表記 "{text}" に BPM 値が設定されていません',
+    missing: ({ text }: { text: string }) => `テンポ表記 "${text}" に BPM 値が設定されていません`,
   },
   examples: {
     invalid: [{ score: { annotations: [{ staff: 0, tick: 0, text: "Allegro", kind: "tempo" }] } }],
@@ -25,16 +23,10 @@ export const tempoWithoutBpm = defineRule({
     ],
   },
   run({ score, report }) {
-    for (const a of ofKind(score.annotations, "tempo")) {
-      if (bpmOf(a) !== null) {
-        continue;
+    for (const tempo of score.tempos) {
+      if (tempo.bpm === null) {
+        report({ at: tempo, messageId: "missing", data: { text: tempo.text || "(無題)" } });
       }
-      const staff = staffOfScope(score, a.scope);
-      report({
-        at: { ...(staff !== undefined ? { staff } : {}), measure: a.measure, tick: a.tick },
-        messageId: "missing",
-        data: { text: a.text || "(無題)" },
-      });
     }
   },
 });

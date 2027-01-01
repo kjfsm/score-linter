@@ -1,7 +1,23 @@
-import { lastTick, measureAt } from "@score-linter/score-model";
+import type { Score } from "@score-linter/score-model";
 
 import { defineRule } from "../engine.ts";
-import { dynamicsAffecting } from "./support/dynamics.ts";
+import { ticksOfSpan } from "./support/common.ts";
+
+/** 楽譜の中で最も後ろにある要素（音符・休符・小節線・注記）の tick。 */
+function lastTickOf(score: Score): number {
+  let last = 0;
+  const see = (items: ReadonlyArray<{ tick: number }>) => {
+    last = Math.max(last, items[items.length - 1]?.tick ?? 0);
+  };
+  for (const staff of score.staves) {
+    see(staff.barlines);
+    see(staff.marks);
+    for (const voice of staff.voices) {
+      see(voice.events);
+    }
+  }
+  return last;
+}
 
 export const hairpinTargetDynamic = defineRule({
   id: "hairpin-target-dynamic",
@@ -37,24 +53,19 @@ export const hairpinTargetDynamic = defineRule({
     ],
   },
   run({ score, report }) {
-    const end = lastTick(score);
-    for (const hp of score.hairpins) {
-      if (dynamicsAffecting(score, hp.staff).some((a) => a.tick === hp.endTick)) {
-        continue;
+    const last = lastTickOf(score);
+    for (const staff of score.staves) {
+      for (const hairpin of staff.hairpins) {
+        const { end } = hairpin;
+        if (staff.dynamicsInEffect.some((d) => d.tick === end.tick)) {
+          continue;
+        }
+        // 曲尾まで伸びるヘアピン（dim. al niente など）は到達先を持たないのが普通
+        if (end.tick >= last) {
+          continue;
+        }
+        report({ at: end, messageId: "missing", detail: ticksOfSpan(hairpin) });
       }
-      // 曲尾まで伸びるヘアピン（dim. al niente など）は到達先を持たないのが普通
-      if (hp.endTick >= end) {
-        continue;
-      }
-      report({
-        at: {
-          staff: hp.staff,
-          measure: measureAt(score, hp.endTick)?.serial ?? 0,
-          tick: hp.endTick,
-        },
-        messageId: "missing",
-        detail: { startTick: hp.startTick, endTick: hp.endTick },
-      });
     }
   },
 });

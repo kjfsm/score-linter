@@ -40,6 +40,51 @@ describe("opening-tempo", () => {
   });
 });
 
+describe("最上段ではない譜表に付いたテンポ表記", () => {
+  const parts = [{ name: "Vn1" }, { name: "Vn2" }];
+  const tempo = (staff: number, measure: number, text: string, bpm: number) => ({
+    ...tempoAt(measure, text, bpm),
+    staff,
+  });
+  const chords = [0, 1].flatMap((staff) => [
+    { staff, tick: 0 },
+    { staff, tick: 960, measure: 3 },
+  ]);
+
+  it("2 段目だけに書かれていても、冒頭のテンポ表記と認める", () => {
+    const score = buildScore({ parts, chords, annotations: [tempo(1, 1, "Allegro", 120)] });
+    expect(runRule(openingTempo, score)).toEqual([]);
+  });
+
+  it("2 段目のテンポ変更の前にも複縦線を求める", () => {
+    const annotations = [tempo(1, 1, "Allegro", 120), tempo(1, 3, "Presto", 180)];
+    const issues = runRule(tempoBarline, buildScore({ parts, chords, annotations }));
+    expect(issues.map((i) => i.at)).toMatchObject([{ staff: 0, measure: 2, tick: 960 }]);
+  });
+
+  it("各パートに同じ表記があっても、重複とも、2 回のテンポ変更ともみなさない", () => {
+    const annotations = [0, 1].flatMap((staff) => [
+      tempo(staff, 1, "Allegro", 120),
+      tempo(staff, 3, "Presto", 180),
+    ]);
+    const score = buildScore({ parts, chords, annotations });
+    expect(runRule(duplicateTempo, score)).toEqual([]);
+    expect(runRule(tempoBarline, score)).toHaveLength(1);
+  });
+
+  it("同じ位置でパートによって BPM が違えば指摘する", () => {
+    const annotations = [tempo(0, 1, "Allegro", 120), tempo(1, 1, "Allegro", 90)];
+    const issues = runRule(duplicateTempo, buildScore({ parts, chords, annotations }));
+    expect(issues).toMatchObject([{ severity: "warning", at: { staff: 1 } }]);
+  });
+
+  it("2 段目の中で重ねて付いた表記は指摘する", () => {
+    const annotations = [0, 1, 1].map((staff) => tempo(staff, 1, "Allegro", 120));
+    const issues = runRule(duplicateTempo, buildScore({ parts, chords, annotations }));
+    expect(issues).toMatchObject([{ severity: "info", at: { staff: 1 } }]);
+  });
+});
+
 describe("tempo-barline", () => {
   it("テンポ変更の前の小節に複縦線が無ければ info を出す", () => {
     const score = cleanScore({
@@ -163,7 +208,7 @@ describe("パートと楽譜全体に付いたテンポの注記", () => {
   it("tempo-without-bpm はパートの注記をパートの最初の譜表に、楽譜全体の注記を譜表なしで報告する", () => {
     const score = cleanScore({
       annotations: [
-        { partId: "P2", measure: 2, tick: 480, text: "Adagio", kind: "tempo" },
+        { staff: 1, measure: 2, tick: 480, text: "Adagio", kind: "tempo" },
         { measure: 3, tick: 960, text: "Presto", kind: "tempo" },
       ],
     });
@@ -177,7 +222,7 @@ describe("パートと楽譜全体に付いたテンポの注記", () => {
   it("tempo-change-resolution はパートの注記も楽譜全体の注記も見て、どちらでも解除できる", () => {
     const later = { staff: 0, tick: 1920, measure: 3 };
     const partRit = cleanScore({
-      annotations: [{ partId: "P2", measure: 2, tick: 480, text: "rit." }],
+      annotations: [{ staff: 1, measure: 2, tick: 480, text: "rit." }],
       chords: [later],
     });
     expect(runRule(tempoChangeResolution, partRit)[0]?.at).toMatchObject({ staff: 1, measure: 2 });
@@ -193,7 +238,7 @@ describe("パートと楽譜全体に付いたテンポの注記", () => {
 
     const resolvedByScore = cleanScore({
       annotations: [
-        { partId: "P2", measure: 2, tick: 480, text: "rit." },
+        { staff: 1, measure: 2, tick: 480, text: "rit." },
         { measure: 2, tick: 960, text: "a tempo" },
       ],
       chords: [later],
@@ -252,15 +297,15 @@ describe("duplicate-tempo", () => {
     expect(issues[0]).toMatchObject({ severity: "info", at: { staff: 0, measure: 4 } });
   });
 
-  it("楽譜全体やパートに付いた rit. の重ね書きも、付いた先ごとに比べる", () => {
-    const at = (measure: number, extra: { partId?: string }) => ({
+  it("楽譜全体や 2 段目に付いた rit. の重ね書きも、付いた先ごとに比べる", () => {
+    const at = (measure: number, extra: { staff?: number }) => ({
       ...extra,
       measure,
       tick: (measure - 1) * 480,
       text: "rit.",
     });
     const score = cleanScore({
-      annotations: [at(3, {}), at(4, {}), at(3, { partId: "P2" }), at(4, { partId: "P2" })],
+      annotations: [at(3, {}), at(4, {}), at(3, { staff: 1 }), at(4, { staff: 1 })],
     });
     const issues = runRule(duplicateTempo, score);
     expect(issues.map((i) => i.at.staff)).toEqual([null, 1]);

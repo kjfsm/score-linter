@@ -1,16 +1,26 @@
-import { buildScore } from "@score-linter/score-model";
+import { buildScore, linkScore } from "@score-linter/score-model";
+import type { Measure, Place, Staff } from "@score-linter/score-model";
 import { describe, expect, it } from "vite-plus/test";
 
 import { createLinter, defineRule, isRuleEnabled } from "../src/engine.ts";
 import { builtinRules } from "../src/rules/index.ts";
-import type { Rule, Severity } from "../src/types.ts";
+import type { MessageFormat, Rule, Severity } from "../src/types.ts";
 import { cleanScore, quintetScore, runAll } from "./helpers.ts";
 
-const score = buildScore({
-  parts: [
-    { id: "P1", name: "Vn1" },
-    { id: "P2", name: "Vn2" },
-  ],
+const score = linkScore(
+  buildScore({
+    parts: [
+      { id: "P1", name: "Vn1" },
+      { id: "P2", name: "Vn2" },
+    ],
+    measures: [{ label: "0", ticks: 480 }, {}, {}],
+  }),
+);
+
+const at = (staff: number | null, serial = 1, tick = 0): Place => ({
+  staff: staff === null ? null : score.staves[staff]!,
+  measure: score.measures[serial - 1]!,
+  tick,
 });
 
 /** 譜表 0 に、count 件の指摘を報告するルール。 */
@@ -26,10 +36,10 @@ function reporting(id: string, count = 1, overrides: Partial<Rule["meta"]> = {})
       ...overrides,
     },
     options: {},
-    messages: { issue: "issue {i}" },
+    messages: { issue: ({ i }: { i: number }) => `issue ${i}` },
     run({ report }) {
       for (let i = 0; i < count; i++) {
-        report({ at: { staff: 0, measure: 1, tick: 0 }, messageId: "issue", data: { i } });
+        report({ at: at(0), messageId: "issue", data: { i } });
       }
     },
   });
@@ -70,8 +80,8 @@ describe("createLinter", () => {
       options: {},
       messages: { m: "m", whole: "whole" },
       run({ report }) {
-        report({ at: { staff: 1, measure: 3, tick: 960 }, messageId: "m", detail: { k: 1 } });
-        report({ at: { measure: 1, tick: 0 }, messageId: "whole" });
+        report({ at: at(1, 3, 960), messageId: "m", detail: { k: 1 } });
+        report({ at: at(null), messageId: "whole" });
       },
     });
     const { issues } = createLinter([rule]).lint(score);
@@ -89,37 +99,62 @@ describe("createLinter", () => {
 });
 
 describe("文面", () => {
-  function reportingWith(data: Record<string, string | number>, messageId = "m"): Rule {
-    return defineRule({
+  const meta: Rule["meta"] = {
+    name: "r",
+    description: "",
+    category: "notation",
+    severity: "info",
+    tier: "recommended",
+  };
+
+  it("data と、場所の表し方を受け取って文面を作る", () => {
+    const rule = defineRule({
       id: "r",
-      meta: {
-        name: "r",
-        description: "",
-        category: "notation",
-        severity: "info",
-        tier: "recommended",
-      },
+      meta,
       options: {},
-      messages: { m: "{name} は {count} 回（前回: {{measure:previousMeasure}}）" },
+      messages: {
+        repeated: (d: { text: string; previous: Measure; other: Staff }, f: MessageFormat) =>
+          `${f.part(d.other)} の「${d.text}」（前回: ${f.measure(d.previous)}）`,
+      },
+      run: ({ report }) =>
+        report({
+          at: at(0),
+          messageId: "repeated",
+          data: { text: "f", previous: score.measures[0]!, other: score.staves[1]! },
+        }),
+    });
+    const { issues } = createLinter([rule]).lint(score);
+    expect(issues[0]!.message).toBe("Vn2 の「f」（前回: 0小節目）");
+  });
+
+  it("messageId と data の食い違いは型エラーになる", () => {
+    const rule = defineRule({
+      id: "r",
+      meta,
+      options: {},
+      messages: { fixed: "決まった文面", counted: ({ n }: { n: number }) => `${n} 回` },
       run({ report }) {
-        report({ at: { measure: 1, tick: 0 }, messageId: messageId as "m", data });
+        report({ at: at(0), messageId: "fixed" });
+        report({ at: at(0), messageId: "counted", data: { n: 1 } });
+        // @ts-expect-error 決まった文面は data を受け取らない
+        report({ at: at(0), messageId: "fixed", data: { n: 1 } });
+        // @ts-expect-error data の型が違う
+        report({ at: at(0), messageId: "counted", data: { n: "1" } });
       },
     });
-  }
+    expect(createLinter([rule]).lint(score).issues).toHaveLength(4);
 
-  it("{name} を data の値で埋め、lint-app の {{measure:key}} は残す", () => {
-    const { issues } = createLinter([reportingWith({ name: "{count}", count: 2 })]).lint(score);
-    expect(issues[0]!.message).toBe("{count} は 2 回（前回: {{measure:previousMeasure}}）");
-  });
-
-  it("文面の {name} に渡す data が無ければ内部エラーになる", () => {
-    const { issues } = createLinter([reportingWith({ name: "x" })]).lint(score);
-    expect(issues).toMatchObject([{ ruleId: "internal", severity: "error" }]);
-    expect(issues[0]!.message).toContain("{count}");
-  });
-
-  it("messages に無い messageId を報告すると内部エラーになる", () => {
-    const { issues } = createLinter([reportingWith({}, "missing")]).lint(score);
+    const broken = defineRule({
+      id: "broken",
+      meta,
+      options: {},
+      messages: { fixed: "決まった文面" },
+      run({ report }) {
+        // @ts-expect-error messages に無い
+        report({ at: at(0), messageId: "missing" });
+      },
+    });
+    const { issues } = createLinter([broken]).lint(score);
     expect(issues).toMatchObject([{ ruleId: "internal", severity: "error" }]);
     expect(issues[0]!.message).toContain("missing");
   });
@@ -167,7 +202,7 @@ describe("ルールの例外", () => {
     options: {},
     messages: { partial: "途中まで" },
     run({ report }) {
-      report({ at: { staff: 0, measure: 1, tick: 0 }, messageId: "partial" });
+      report({ at: at(0), messageId: "partial" });
       throw new Error("boom");
     },
   });
@@ -202,7 +237,7 @@ describe("severity の契約", () => {
       messages: { m: "m" },
       run({ report }) {
         report({
-          at: { staff: 0, measure: 1, tick: 0 },
+          at: at(0),
           messageId: "m",
           ...(reported ? { severity: reported } : {}),
         });

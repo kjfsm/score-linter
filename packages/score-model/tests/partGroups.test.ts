@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
+import type { PartGroup } from "../src/data.ts";
 import { normalizePartGroups } from "../src/partGroups.ts";
-import type { PartGroup } from "../src/types.ts";
 
 const g = (symbol: PartGroup["symbol"], firstStaff: number, staffCount: number): PartGroup => ({
   symbol,

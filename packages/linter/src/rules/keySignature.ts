@@ -13,7 +13,8 @@ export const keySignature = defineRule({
   },
   options: {},
   messages: {
-    sevenAccidentals: "調号が{key}です。異名同音の調（{enharmonicKey}）で書くと読みやすくなります",
+    sevenAccidentals: ({ key, enharmonicKey }: { key: string; enharmonicKey: string }) =>
+      `調号が${key}です。異名同音の調（${enharmonicKey}）で書くと読みやすくなります`,
     unchanged: "前と同じ調号に変更しています",
   },
   examples: {
@@ -42,29 +43,25 @@ export const keySignature = defineRule({
     ],
   },
   run({ score, report }) {
-    for (const { index: staff, keySignatures } of score.staves) {
+    for (const staff of score.staves) {
       let previous: number | null = null;
-      for (const key of keySignatures) {
-        const at = { staff, measure: key.measure, tick: key.tick };
-        if (Math.abs(key.fifths) >= 7) {
+      for (const key of staff.keySignatures) {
+        const { fifths } = key;
+        if (Math.abs(fifths) >= 7) {
           report({
-            at,
+            at: key,
             messageId: "sevenAccidentals",
             data: {
-              key: keyLabel(key.fifths),
-              enharmonicKey: keyLabel(key.fifths > 0 ? key.fifths - 12 : key.fifths + 12),
+              key: keyLabel(fifths),
+              enharmonicKey: keyLabel(fifths > 0 ? fifths - 12 : fifths + 12),
             },
-            detail: { fifths: key.fifths },
+            detail: { fifths },
           });
         }
-        if (previous === key.fifths) {
-          report({
-            at,
-            messageId: "unchanged",
-            detail: { fifths: key.fifths },
-          });
+        if (previous === fifths) {
+          report({ at: key, messageId: "unchanged", detail: { fifths } });
         }
-        previous = key.fifths;
+        previous = fifths;
       }
     }
   },

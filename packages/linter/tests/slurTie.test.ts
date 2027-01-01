@@ -1,3 +1,4 @@
+import type { Articulation } from "@score-linter/score-model";
 import { buildScore } from "@score-linter/score-model";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -139,7 +140,7 @@ describe("slur-tie-endpoint", () => {
 });
 
 describe("slur-same-pitch", () => {
-  const twoNotes = (second: { pitch: number; articulations?: Array<string> }) =>
+  const twoNotes = (second: { pitch: number; articulations?: Array<Articulation> }) =>
     buildScore({
       chords: [
         { tick: 0, notes: [note(60)] },
@@ -159,7 +160,7 @@ describe("slur-same-pitch", () => {
   });
 
   it("アーティキュレーションが付いていればポルタートとして指摘しない", () => {
-    expect(runRule(slurSamePitch, twoNotes({ pitch: 60, articulations: ["Staccato"] }))).toEqual(
+    expect(runRule(slurSamePitch, twoNotes({ pitch: 60, articulations: ["staccato"] }))).toEqual(
       [],
     );
   });

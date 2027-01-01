@@ -41,7 +41,7 @@ describe("pizz-arco", () => {
     expect(issues).toHaveLength(1);
     expect(issues[0]!.at.measure).toBe(3);
     expect(issues[0]!.detail).toEqual({ previousMeasure: 2 });
-    expect(issues[0]!.message).toContain("{{measure:previousMeasure}}");
+    expect(issues[0]!.message).toContain("前回: 2小節目");
   });
 
   it("pizz. → arco と対応していれば指摘しない", () => {

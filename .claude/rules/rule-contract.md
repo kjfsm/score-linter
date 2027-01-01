@@ -29,7 +29,10 @@ export const xxx = defineRule({
     docs: "〇〇が無い（`pnpm docs:rules` が README の表に書き出す）",
   },
   options: {}, // 設定項目の宣言。無ければ空
-  messages: { missing: "〇〇（{text}）がありません" },
+  messages: {
+    none: "〇〇がありません", // 決まった文面
+    missing: ({ text }: { text: string }) => `〇〇（${text}）がありません`, // data から作る文面
+  },
   examples: {
     invalid: [{ score: { annotations: [/* … */] } }], // 指摘が出る ScoreSpec
     valid: [{ score: {} }], // 指摘が出ない ScoreSpec
@@ -49,22 +52,24 @@ export const xxx = defineRule({
   プリセットとの対応は `isEnabledByDefault`（`engine.ts`）が持ち、ホストに書かない。
 - ルールが見てよいのは `score` と `options` だけ。`@score-linter/score-model` 以外を import しない
   （`turbo.json` の `boundaries` が弾く）。MuseScore の語彙（要素の種類・subtype）は持ち込まない。
-- 奏法・強弱・テンポ・反復記号の表記揺れは `score-model` の `interpretAnnotation` が解釈済みの
-  `Directive` にする。ルールは `annotation.directives` を見て、テキストの完全一致を書かない。
+- 奏法・強弱・テンポ・反復記号の表記揺れは `score-model` の `interpretAnnotation` が解釈する。ルールは
+  `mark.technique`・`dynamic.mark`・`score.tempoChanges` などの解釈済みの値を見て、テキストの完全一致を書かない。
   足りない解釈はルールで補わず `interpret.ts` に足す。
 
 ## report
 
 ```ts
-report({ at: { staff, measure, tick }, messageId, data, detail, severity });
+report({ at: chord, messageId, data, detail, severity });
 ```
 
-- `at.measure` は小節の通し番号（`Measure.serial`）。`at.staff` を省くと楽譜全体への指摘。
-- 文面は `messages` に置き、`report` は `messageId` で選ぶ。`{name}` は `data[name]` で埋まる。
+- `at` は `Place`（tick・小節・譜表）。和音・注記・小節線・スパナーの端はどれも `Place` なので、そのまま渡す。
+  `staff` が null なら楽譜全体への指摘（譜表に付いた記号を楽譜全体の指摘にするときは `support/common.ts` の `scoreWide`）。
+- 文面は `messages` に置き、`report` は `messageId` で選ぶ。`data` の有無と型は、その文面の関数が受け取る型で決まる。
   文面をコードに直書きしないのは、文面を 1 か所に集めて差し替え（翻訳など）できるようにするため。
-- **文面にパート名と小節番号を入れない。** 他の位置を指したいときは `{{measure:key}}`・`{{part:key}}`
-  と書き、`detail[key]` に通し番号・譜表番号を入れる。表示は `lint-app` が行う。
-- `detail` は JSON に直せる純データにする（CLI の JSON 出力と golden テストにそのまま出る）。
+- **文面に指摘そのものの位置（パート名と小節番号）を入れない。** `lint-app` が `at` から表示する。
+  他の位置を指したいときは、`data` に小節や譜表を渡し、文面の関数の 2 つめの引数で文字にする:
+  `` ({ previous }: { previous: Measure }, f: MessageFormat) => `前回: ${f.measure(previous)}` ``
+- `detail` は JSON に直せる純データにする。`Measure` や `Staff` は入れず、`serial` や `index` を書く（CLI の JSON 出力と golden テストにそのまま出る）。
 - `severity` を省くと `meta.severity`。
 
 ## options
@@ -83,9 +88,11 @@ report({ at: { staff, measure, tick }, messageId, data, detail, severity });
 
 ## 楽譜の引き方
 
-- `score-model` の問い合わせ関数（`annotationsOn`・`annotationsAffecting`・`chordsOnStaff`・`slursOn` …）を使う。
-  結果は `Score` ごとに `WeakMap` で覚えられる。`Score` は組み立てたあと書き換えない。
-- 全譜表の全声部を毎回走査せず、必要な譜表・小節・種類で引く。
+- 番号や tick で探さず、つながりをたどる（`chord.measure`・`chord.next`・`chord.slurs`・`note.tieForward`・
+  `slur.end.chord`）。譜表ごとの一覧は `staff.chords`・`staff.dynamics`・`staff.slurs` など、曲全体の一覧は
+  `score.tempos`・`score.repeats` など。どれも tick 順に並んでいる。全体は `packages/score-model/src/model.ts`。
+- 譜表に**書かれた**強弱記号は `staff.dynamics`、譜表に**効く**もの（楽譜全体に付いたものを含む）は `staff.dynamicsInEffect`。
+- `Score` は読み取り専用。同じ楽譜の lint で使い回されるので、型を外して書き換えない。
 - ルール間で共有したい処理は `packages/linter/src/rules/support/` に置く（汎用は `common.ts`、話題ごとは `<話題>.ts`）。
   楽譜の解釈そのもの（ソースに依らないもの）なら `score-model` に置く。
 
