@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { compareVersions, isNewerVersion } from "../src/version.ts";
+import {
+  compareVersions,
+  isNewerVersion,
+  readLatestRelease,
+  releasesApiUrl,
+} from "../src/update.ts";
 
 describe("compareVersions", () => {
   it("小さい側で -1 を返す", () => {
@@ -54,5 +59,30 @@ describe("isNewerVersion", () => {
     expect(isNewerVersion("2.1.6", "latest")).toBe(false);
     // 型外の入力でも例外を投げない
     expect(isNewerVersion(undefined as unknown as string, "2.2.0")).toBe(false);
+  });
+});
+
+describe("readLatestRelease", () => {
+  const body = (tag: unknown) => JSON.stringify({ tag_name: tag });
+
+  it("新しい版があれば available、同じか古ければ upToDate", () => {
+    expect(readLatestRelease(200, body("v2.6.0"), "2.5.0")).toEqual({
+      state: "available",
+      latestVersion: "v2.6.0",
+    });
+    expect(readLatestRelease(200, body("v2.5.0"), "2.5.0").state).toBe("upToDate");
+  });
+
+  it.each([
+    [404, body("v1"), "http"],
+    [200, "{", "invalid-response"],
+    [200, body(""), "no-tag"],
+    [200, "null", "no-tag"],
+  ])("status %i・本文 %s は error", (status, text, reason) => {
+    expect(readLatestRelease(status, text, "2.5.0")).toEqual({ state: "error", reason });
+  });
+
+  it("リポジトリから URL を作る", () => {
+    expect(releasesApiUrl("a/b")).toBe("https://api.github.com/repos/a/b/releases/latest");
   });
 });

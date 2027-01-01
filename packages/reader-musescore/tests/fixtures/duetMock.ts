@@ -1,140 +1,21 @@
-import type { MuseScore, Score as MsScore } from "@score-linter/musescore-plugin-kit";
+import type { Score as MsScore } from "@score-linter/musescore-plugin-kit";
+import {
+  QUARTER,
+  testChord,
+  testMeasure,
+  testRest,
+} from "@score-linter/musescore-plugin-kit/testing";
+import type { TestSegment } from "@score-linter/musescore-plugin-kit/testing";
 
-// reader-musicxml/tests/fixtures/duet.musicxml と同じ楽譜を、MuseScore のプラグイン API の形で
-// 組んだもの。enum の値は実際の MuseScore のどの版とも違う — 焼き込んだ値ではなく、
-// ホストの enum から引いていることを確かめるため。
-const NoteType = {
-  NORMAL: 100,
-  ACCIACCATURA: 1,
-  APPOGGIATURA: 2,
-  GRACE4: 4,
-  GRACE16: 8,
-  GRACE32: 16,
-  GRACE8_AFTER: 32,
-  GRACE16_AFTER: 64,
-  GRACE32_AFTER: 128,
-  INVALID: 255,
-};
+// reader-musicxml/tests/fixtures/duet.musicxml と同じ楽譜を、MuseScore のプラグイン API の形で組んだもの。
+export { testHost as host } from "@score-linter/musescore-plugin-kit/testing";
+
 const BarLineType = { NORMAL: 200, END: 206 };
-const Key = { F: 306, C: 307, G: 308 };
-
-export const host = {
-  NoteType,
-  BarLineType,
-  Key,
-  BracketType: {},
-  PlayingTechniqueType: {},
-  mscoreMajorVersion: 4,
-  mscoreMinorVersion: 7,
-} as unknown as MuseScore;
-
-const QUARTER = 480;
-
-type Fake = Record<string, unknown>;
-
-interface Slot {
-  track: number;
-  element: Fake;
-}
-interface NoteSpec {
-  pitch: number;
-  tpc: number;
-  line: number;
-  accidental?: boolean;
-  articulations?: Array<string>;
-  tie?: { endTick: number; startPitch: number; endPitch: number };
-  slur?: { ticks: number };
-  hairpin?: { ticks: number };
-}
-
-const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
-
-/** MuseScore の Fraction は約分された形で届く。 */
-const fraction = (ticks: number) => {
-  const whole = 4 * QUARTER;
-  const d = gcd(ticks, whole);
-  return { numerator: ticks / d, denominator: whole / d };
-};
-
-const chord = (ticks: number, note: NoteSpec, startTick: number): Fake => ({
-  name: "Chord",
-  noteType: NoteType.NORMAL,
-  duration: fraction(ticks),
-  articulations: (note.articulations ?? []).map((name) => ({ subtypeName: () => name })),
-  notes: [
-    {
-      pitch: note.pitch,
-      tpc: note.tpc,
-      line: note.line,
-      accidental: note.accidental ? { name: "Accidental" } : null,
-      tieForward: note.tie
-        ? {
-            name: "Tie",
-            startNote: { pitch: note.tie.startPitch },
-            endNote: { pitch: note.tie.endPitch },
-            spannerTick: { ticks: startTick },
-            spannerTicks: { ticks: note.tie.endTick - startTick },
-          }
-        : null,
-      spannerForward: [
-        ...(note.slur
-          ? [
-              {
-                name: "Slur",
-                spannerTick: { ticks: startTick },
-                spannerTicks: { ticks: note.slur.ticks },
-              },
-            ]
-          : []),
-        ...(note.hairpin
-          ? [
-              {
-                name: "Hairpin",
-                spannerTick: { ticks: startTick },
-                spannerTicks: { ticks: note.hairpin.ticks },
-              },
-            ]
-          : []),
-      ],
-    },
-  ],
-});
-
-const rest = (ticks: number): Fake => ({
-  name: "Rest",
-  duration: fraction(ticks),
-});
-
-interface SegmentSpec {
-  tick: number;
-  slots: Array<Slot>;
-  annotations?: Array<Fake>;
-}
-
-function measureOf(no: number, specs: Array<SegmentSpec>) {
-  const segments = specs.map((spec) => ({
-    tick: spec.tick,
-    annotations: spec.annotations ?? [],
-    nextInMeasure: null as unknown,
-    elementAt: (track: number) => spec.slots.find((s) => s.track === track)?.element ?? null,
-  }));
-  segments.forEach((seg, i) => {
-    seg.nextInMeasure = segments[i + 1] ?? null;
-  });
-  return {
-    no,
-    tick: { ticks: no * 4 * QUARTER },
-    ticks: { ticks: 4 * QUARTER },
-    timesigNominal: { str: "4/4" },
-    firstSegment: segments[0],
-    lastSegment: segments[segments.length - 1],
-    nextMeasure: null as unknown,
-  };
-}
+const Key = { C: 307 };
 
 /** duet.musicxml と同じ楽譜を、MuseScore のプラグイン API の形で組む。 */
 export function duetScore(): MsScore {
-  const barline = (tick: number, type: number): SegmentSpec => ({
+  const barline = (tick: number, type: number): TestSegment => ({
     tick,
     slots: [
       { track: 0, element: { name: "BarLine", barlineType: type } },
@@ -144,7 +25,7 @@ export function duetScore(): MsScore {
   const q = QUARTER;
 
   // システムの頭の調号は生成されたもので、読まない
-  const keySig = (tick: number, generated: boolean): SegmentSpec => ({
+  const keySig = (tick: number, generated: boolean): TestSegment => ({
     tick,
     slots: [
       { track: 0, element: { name: "KeySig", actualKey: Key.C, generated } },
@@ -152,7 +33,7 @@ export function duetScore(): MsScore {
     ],
   });
 
-  const m1 = measureOf(0, [
+  const m1 = testMeasure(0, [
     keySig(0, false),
     {
       tick: 0,
@@ -165,9 +46,9 @@ export function duetScore(): MsScore {
       slots: [
         {
           track: 0,
-          element: chord(q, { pitch: 60, tpc: 14, line: 10, slur: { ticks: 3 * q } }, 0),
+          element: testChord(q, { pitch: 60, tpc: 14, line: 10, slur: { ticks: 3 * q } }, 0),
         },
-        { track: 4, element: chord(4 * q, { pitch: 60, tpc: 14, line: 10 }, 0) },
+        { track: 4, element: testChord(4 * q, { pitch: 60, tpc: 14, line: 10 }, 0) },
       ],
     },
     {
@@ -175,7 +56,7 @@ export function duetScore(): MsScore {
       slots: [
         {
           track: 0,
-          element: chord(q, { pitch: 62, tpc: 16, line: 9, articulations: ["Staccato"] }, q),
+          element: testChord(q, { pitch: 62, tpc: 16, line: 9, articulations: ["Staccato"] }, q),
         },
       ],
     },
@@ -184,25 +65,25 @@ export function duetScore(): MsScore {
       slots: [
         {
           track: 0,
-          element: chord(q, { pitch: 63, tpc: 11, line: 8, accidental: true }, 2 * q),
+          element: testChord(q, { pitch: 63, tpc: 11, line: 8, accidental: true }, 2 * q),
         },
       ],
     },
     {
       tick: 3 * q,
-      slots: [{ track: 0, element: chord(q, { pitch: 65, tpc: 13, line: 7 }, 3 * q) }],
+      slots: [{ track: 0, element: testChord(q, { pitch: 65, tpc: 13, line: 7 }, 3 * q) }],
     },
     barline(4 * q, BarLineType.NORMAL),
   ]);
 
-  const m2 = measureOf(1, [
+  const m2 = testMeasure(1, [
     keySig(4 * q, true),
     {
       tick: 4 * q,
       slots: [
         {
           track: 0,
-          element: chord(
+          element: testChord(
             2 * q,
             {
               pitch: 64,
@@ -216,7 +97,7 @@ export function duetScore(): MsScore {
         },
         {
           track: 4,
-          element: chord(
+          element: testChord(
             2 * q,
             {
               pitch: 55,
@@ -232,14 +113,14 @@ export function duetScore(): MsScore {
     {
       tick: 6 * q,
       slots: [
-        { track: 0, element: chord(2 * q, { pitch: 64, tpc: 18, line: 8 }, 6 * q) },
-        { track: 4, element: chord(2 * q, { pitch: 57, tpc: 17, line: 12 }, 6 * q) },
+        { track: 0, element: testChord(2 * q, { pitch: 64, tpc: 18, line: 8 }, 6 * q) },
+        { track: 4, element: testChord(2 * q, { pitch: 57, tpc: 17, line: 12 }, 6 * q) },
       ],
     },
     barline(8 * q, BarLineType.NORMAL),
   ]);
 
-  const m3 = measureOf(2, [
+  const m3 = testMeasure(2, [
     {
       tick: 8 * q,
       annotations: [
@@ -247,14 +128,14 @@ export function duetScore(): MsScore {
         { name: "Fermata", track: 4 },
       ],
       slots: [
-        { track: 0, element: chord(2 * q, { pitch: 67, tpc: 15, line: 6 }, 8 * q) },
-        { track: 4, element: chord(4 * q, { pitch: 60, tpc: 14, line: 10 }, 8 * q) },
+        { track: 0, element: testChord(2 * q, { pitch: 67, tpc: 15, line: 6 }, 8 * q) },
+        { track: 4, element: testChord(4 * q, { pitch: 60, tpc: 14, line: 10 }, 8 * q) },
       ],
     },
     {
       tick: 10 * q,
       annotations: [{ name: "Fermata", track: 0 }],
-      slots: [{ track: 0, element: rest(2 * q) }],
+      slots: [{ track: 0, element: testRest(2 * q) }],
     },
     barline(12 * q, BarLineType.END),
   ]);

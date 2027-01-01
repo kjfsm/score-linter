@@ -2,10 +2,10 @@ import type { ReportedIssue, Settings, SnapshotWriter } from "@score-linter/lint
 import { createSnapshotWriter } from "@score-linter/lint-app";
 import type { Severity } from "@score-linter/linter";
 import type { MuseScore } from "@score-linter/musescore-plugin-kit";
+import { readLatestRelease } from "@score-linter/musescore-plugin-kit";
 
 import { lintCurrentScore } from "./lint.ts";
 import type { LintRun } from "./lint.ts";
-import { isNewerVersion } from "./version.ts";
 
 export interface RunView {
   issues: Array<ReportedIssue>;
@@ -177,33 +177,19 @@ export interface UpdateView {
   message: string;
 }
 
-export function releasesApiUrl(repoSlug: string): string {
-  return `https://api.github.com/repos/${repoSlug}/releases/latest`;
-}
+const UPDATE_ERROR = {
+  "invalid-response": "応答の解析に失敗しました。",
+  "no-tag": "最新バージョン情報を取得できませんでした。",
+} as const;
 
-/** 通信そのものは QML の XMLHttpRequest が行う。 */
-export function readLatestRelease(
-  status: number,
-  body: string,
-  currentVersion: string,
-): UpdateView {
-  const error = (message: string): UpdateView => ({ state: "error", latestVersion: "", message });
-  if (status !== 200) {
-    return error(`更新を確認できませんでした (HTTP ${status})。時間をおいて再度お試しください。`);
+export function readUpdate(status: number, body: string, currentVersion: string): UpdateView {
+  const check = readLatestRelease(status, body, currentVersion);
+  if (check.state !== "error") {
+    return { ...check, message: "" };
   }
-  let tag: string;
-  try {
-    const data = JSON.parse(body) as { tag_name?: unknown } | null;
-    tag = typeof data?.tag_name === "string" ? data.tag_name : "";
-  } catch {
-    return error("応答の解析に失敗しました。");
-  }
-  if (tag.length === 0) {
-    return error("最新バージョン情報を取得できませんでした。");
-  }
-  return {
-    state: isNewerVersion(currentVersion, tag) ? "available" : "upToDate",
-    latestVersion: tag,
-    message: "",
-  };
+  const message =
+    check.reason === "http"
+      ? `更新を確認できませんでした (HTTP ${status})。時間をおいて再度お試しください。`
+      : UPDATE_ERROR[check.reason];
+  return { state: "error", latestVersion: "", message };
 }

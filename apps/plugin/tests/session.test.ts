@@ -3,7 +3,7 @@ import type { MuseScore } from "@score-linter/musescore-plugin-kit";
 import { duetScore, host } from "@score-linter/reader-musescore/testing";
 import { describe, expect, it } from "vite-plus/test";
 
-import { createSnapshotSession, readLatestRelease, runLint } from "../src/session.ts";
+import { createSnapshotSession, readUpdate, runLint } from "../src/session.ts";
 
 const NO_SETTINGS: Settings = { preset: "recommended", enabled: {}, options: {} };
 const request = { settings: NO_SETTINGS, measure: false, gcMs: 0, startedAt: Date.now() };
@@ -81,16 +81,16 @@ describe("createSnapshotSession", () => {
   });
 });
 
-describe("readLatestRelease", () => {
+describe("readUpdate", () => {
   const body = (tag: unknown) => JSON.stringify({ tag_name: tag });
 
   it("新しい版があれば available、同じか古ければ upToDate", () => {
-    expect(readLatestRelease(200, body("v2.6.0"), "2.5.0")).toEqual({
+    expect(readUpdate(200, body("v2.6.0"), "2.5.0")).toEqual({
       state: "available",
       latestVersion: "v2.6.0",
       message: "",
     });
-    expect(readLatestRelease(200, body("v2.5.0"), "2.5.0").state).toBe("upToDate");
+    expect(readUpdate(200, body("v2.5.0"), "2.5.0").state).toBe("upToDate");
   });
 
   it.each([
@@ -99,7 +99,7 @@ describe("readLatestRelease", () => {
     [200, body(""), "取得できませんでした"],
     [200, "null", "取得できませんでした"],
   ])("status %i・本文 %s は error にし、理由を出す", (status, text, reason) => {
-    const view = readLatestRelease(status, text, "2.5.0");
+    const view = readUpdate(status, text, "2.5.0");
     expect(view.state).toBe("error");
     expect(view.message).toContain(reason);
   });

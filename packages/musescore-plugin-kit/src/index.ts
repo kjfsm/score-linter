@@ -47,13 +47,12 @@ export {
 } from "./navigation.ts";
 export { getNotePitches } from "./pitch.ts";
 export {
-  assertHostVersion,
   checkHostVersion,
   type DefinePluginOptions,
   definePlugin,
   type HostVersionCheck,
   strictEnum,
-  type VersionMismatchMode,
+  type HostVersionMismatch,
 } from "./plugin.ts";
 export { isChord, isNote, isRest } from "./predicates.ts";
 export {
@@ -76,3 +75,10 @@ export {
   iterateSegments,
   iterateStaves,
 } from "./traversal.ts";
+export {
+  compareVersions,
+  isNewerVersion,
+  readLatestRelease,
+  type ReleaseCheck,
+  releasesApiUrl,
+} from "./update.ts";
