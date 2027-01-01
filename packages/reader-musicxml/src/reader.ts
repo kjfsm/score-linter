@@ -1,16 +1,18 @@
 import type {
   AnnotationHints,
+  At,
   BarlineKind,
-  Fraction,
+  Chord,
   Note,
-  PartGroup,
+  PartInit,
   RepeatMark,
   Score,
+  ScoreBuilder,
   TimeSignature,
 } from "@score-linter/score-model";
 import { createScoreBuilder, TICKS_PER_QUARTER, toTpc } from "@score-linter/score-model";
 
-import { articulationNameOf } from "./articulations.ts";
+import { articulationOf } from "./articulations.ts";
 import { durationFromDivisions, durationFromType } from "./duration.ts";
 import { readPartGroupDrafts, resolvePartGroups } from "./partGroups.ts";
 import type { StaffRange } from "./partGroups.ts";
@@ -31,77 +33,23 @@ import {
 } from "./xml.ts";
 import type { XNode } from "./xml.ts";
 
-/**
- * 小節内の相対位置。小節の長さは全パートを見終わるまで決まらないので、絶対 tick へは
- * 最後にまとめて直す。小節末に置く要素（右小節線）は `atMeasureEnd` で解決を遅らせる。
- */
-interface Placed {
-  measureIdx: number;
-  localTick: number;
-  atMeasureEnd?: boolean;
-}
-
-interface ChordDraft extends Placed {
-  type: "chord";
+interface OpenSpan {
   staff: number;
   voice: number;
-  duration: Fraction | null;
-  tuplet: boolean;
-  fermata: boolean;
-  notes: Array<Note>;
-  articulations: Set<string>;
-}
-
-interface RestDraft extends Placed {
-  type: "rest";
-  staff: number;
-  voice: number;
-  duration: Fraction | null;
-  tuplet: boolean;
-  fermata: boolean;
-}
-
-interface KeyDraft extends Placed {
-  type: "key";
-  staff: number;
-  fifths: number;
-}
-
-interface BarlineDraft extends Placed {
-  type: "barline";
-  staff: number;
-  kind: BarlineKind;
-}
-
-interface AnnotationDraft extends Placed {
-  type: "annotation";
-  staff: number;
-  text: string;
-  hints: AnnotationHints;
-}
-
-type Draft = ChordDraft | RestDraft | KeyDraft | BarlineDraft | AnnotationDraft;
-
-interface SpanDraft {
-  staff: number;
-  voice: number;
-  start: Placed;
-  end: Placed;
+  start: At;
   startPitch: number | null;
-  endPitch: number | null;
 }
 
-interface ScoreDraft {
-  drafts: Array<Draft>;
+/** 全パートを見終わるまで決まらない小節の情報。添字は小節の順。 */
+interface MeasureDrafts {
   /** 全パートの最大値。 */
-  measureLengths: Array<number>;
+  lengths: Array<number>;
   /** 最初に見つけたパートの値。 */
   timeSignatures: Array<TimeSignature | undefined>;
   /** 最初のパートの `<measure number>`。 */
   labels: Array<string | undefined>;
-  hairpins: Array<SpanDraft>;
-  slurs: Array<SpanDraft>;
-  ties: Array<SpanDraft>;
+  /** 終わりの小節線が書かれている譜表。 */
+  endBarlines: Array<Set<number>>;
 }
 
 function numberOr(node: XNode, tag: string, fallback: number): number {
@@ -278,19 +226,21 @@ class PartWalker {
   private cursor = 0;
   private measureIdx = 0;
   private chordAnchorTick = 0;
-  private currentChord: ChordDraft | null = null;
+  private currentChord: Chord | null = null;
   private readonly clefs = new Map<number, ClefState>();
   private readonly voices = new VoiceAssigner();
-  private readonly openTies = new Map<string, SpanDraft>();
-  private readonly openSlurs = new Map<string, SpanDraft>();
-  private readonly openWedges = new Map<string, SpanDraft>();
+  private readonly openTies = new Map<string, OpenSpan>();
+  private readonly openSlurs = new Map<string, OpenSpan>();
+  private readonly openWedges = new Map<string, OpenSpan>();
 
   private readonly ctx: PartContext;
-  private readonly draft: ScoreDraft;
+  private readonly measures: MeasureDrafts;
+  private readonly builder: ScoreBuilder;
 
-  constructor(ctx: PartContext, draft: ScoreDraft) {
+  constructor(ctx: PartContext, measures: MeasureDrafts, builder: ScoreBuilder) {
     this.ctx = ctx;
-    this.draft = draft;
+    this.measures = measures;
+    this.builder = builder;
   }
 
   private toTicks(divisionUnits: number): number {
@@ -302,38 +252,40 @@ class PartWalker {
     return this.ctx.staffOffset + clamped - 1;
   }
 
-  private here(localTick: number): Placed {
-    return { measureIdx: this.measureIdx, localTick };
+  /** 小節の長さは全パートを見終わるまで決まらないので、小節の頭からの位置で渡す。 */
+  private here(offset: number | "end"): At {
+    return { measure: this.measureIdx + 1, offset };
   }
 
   private growMeasure(): void {
-    const current = this.draft.measureLengths[this.measureIdx] ?? 0;
+    const current = this.measures.lengths[this.measureIdx] ?? 0;
     if (this.cursor > current) {
-      this.draft.measureLengths[this.measureIdx] = this.cursor;
+      this.measures.lengths[this.measureIdx] = this.cursor;
     }
   }
 
   walk(partNode: XNode): void {
-    const measures = childrenNamed(partNode, "measure");
-    for (let i = 0; i < measures.length; i++) {
-      const measure = measures[i]!;
+    const nodes = childrenNamed(partNode, "measure");
+    for (let i = 0; i < nodes.length; i++) {
+      const measure = nodes[i]!;
       this.measureIdx = i;
       this.cursor = 0;
       this.chordAnchorTick = 0;
       this.currentChord = null;
-      if (this.draft.measureLengths[i] === undefined) {
-        this.draft.measureLengths[i] = 0;
+      if (this.measures.lengths[i] === undefined) {
+        this.measures.lengths[i] = 0;
+        this.measures.endBarlines[i] = new Set();
       }
       // MusicXML 4.0 の text 属性が表示される番号。number は識別子で、表示とずれることがある
       if (this.ctx.isFirstPart) {
-        this.draft.labels[i] = attr(measure, "text") ?? attr(measure, "number");
+        this.measures.labels[i] = attr(measure, "text") ?? attr(measure, "number");
       }
       for (const node of childrenOf(measure)) {
         this.handleMeasureChild(node);
       }
       this.growMeasure();
-      if (this.timeSignature !== undefined && this.draft.timeSignatures[i] === undefined) {
-        this.draft.timeSignatures[i] = this.timeSignature;
+      if (this.timeSignature !== undefined && this.measures.timeSignatures[i] === undefined) {
+        this.measures.timeSignatures[i] = this.timeSignature;
       }
     }
   }
@@ -387,12 +339,7 @@ class PartWalker {
           ? Array.from({ length: Math.max(this.ctx.staffCount, 1) }, (_, i) => i + 1)
           : [Number(staffNumber)];
       for (const n of staves) {
-        this.draft.drafts.push({
-          type: "key",
-          ...this.here(this.cursor),
-          staff: this.staffOf(n),
-          fifths,
-        });
+        this.builder.addKeySignature(this.staffOf(n), { at: this.here(this.cursor), fifths });
       }
     }
 
@@ -439,32 +386,20 @@ class PartWalker {
 
     if (hasChild(node, "rest")) {
       this.currentChord = null;
-      this.draft.drafts.push({
-        type: "rest",
-        ...this.here(startTick),
-        staff,
-        voice,
-        duration,
-        tuplet,
-        fermata,
-      });
+      this.builder.addRest(staff, voice, { at: this.here(startTick), duration, tuplet, fermata });
       return;
     }
 
     let chord = isChordNote ? this.currentChord : null;
     if (!chord) {
-      chord = {
-        type: "chord",
-        ...this.here(startTick),
-        staff,
-        voice,
+      chord = this.builder.addChord(staff, voice, {
+        at: this.here(startTick),
         duration,
         tuplet,
         fermata: false,
         notes: [],
-        articulations: new Set(),
-      };
-      this.draft.drafts.push(chord);
+        articulations: [],
+      });
       this.currentChord = chord;
     }
     const note = this.readNote(node, staffNumber);
@@ -496,7 +431,7 @@ class PartWalker {
     };
   }
 
-  private collectArticulations(node: XNode, chord: ChordDraft): void {
+  private collectArticulations(node: XNode, chord: Chord): void {
     for (const notations of childrenNamed(node, "notations")) {
       for (const group of childrenOf(notations)) {
         const groupTag = tagOf(group);
@@ -504,9 +439,9 @@ class PartWalker {
           continue;
         }
         for (const item of childrenOf(group)) {
-          const name = articulationNameOf(tagOf(item));
-          if (name) {
-            chord.articulations.add(name);
+          const articulation = articulationOf(tagOf(item));
+          if (articulation) {
+            chord.articulations.push(articulation);
           }
         }
       }
@@ -523,9 +458,7 @@ class PartWalker {
             staff,
             voice,
             start: this.here(localTick),
-            end: this.here(localTick),
             startPitch: null,
-            endPitch: null,
           });
         } else if (type === "stop") {
           const open = this.openSlurs.get(key);
@@ -533,8 +466,12 @@ class PartWalker {
             continue;
           }
           this.openSlurs.delete(key);
-          open.end = this.here(localTick);
-          this.draft.slurs.push(open);
+          this.builder.addSlur({
+            staff: open.staff,
+            voice: open.voice,
+            start: open.start,
+            end: this.here(localTick),
+          });
         }
       }
     }
@@ -556,9 +493,7 @@ class PartWalker {
             staff,
             voice,
             start: this.here(localTick),
-            end: this.here(localTick),
             startPitch: pitch,
-            endPitch: pitch,
           });
         } else if (type === "stop") {
           // 同じ音高の始点が無ければ、同じ譜表・声部の開いているタイを拾う。
@@ -572,9 +507,7 @@ class PartWalker {
             continue;
           }
           this.openTies.delete(openKey);
-          open.end = this.here(localTick);
-          open.endPitch = pitch;
-          this.draft.ties.push(open);
+          this.builder.addTie({ ...open, end: this.here(localTick), endPitch: pitch });
         }
       }
     }
@@ -665,7 +598,12 @@ class PartWalker {
     if (text === "") {
       return;
     }
-    this.draft.drafts.push({ type: "annotation", ...this.here(localTick), staff, text, hints });
+    this.builder.addAnnotation({
+      at: this.here(localTick),
+      scope: { type: "staff", staff },
+      text,
+      hints,
+    });
   }
 
   /**
@@ -706,9 +644,7 @@ class PartWalker {
         staff,
         voice: -1,
         start: this.here(localTick),
-        end: this.here(localTick),
         startPitch: null,
-        endPitch: null,
       });
     } else if (type === "stop") {
       const open = this.openWedges.get(key);
@@ -716,8 +652,11 @@ class PartWalker {
         return;
       }
       this.openWedges.delete(key);
-      open.end = this.here(localTick);
-      this.draft.hairpins.push(open);
+      this.builder.addHairpin({
+        staff: open.staff,
+        start: open.start,
+        end: this.here(localTick),
+      });
     }
   }
 
@@ -729,14 +668,11 @@ class PartWalker {
     // location の既定は right
     const atMeasureEnd = (attr(node, "location") ?? "right") !== "left";
     for (let s = 0; s < this.ctx.staffCount; s++) {
-      this.draft.drafts.push({
-        type: "barline",
-        measureIdx: this.measureIdx,
-        localTick: 0,
-        atMeasureEnd,
-        staff: this.ctx.staffOffset + s,
-        kind,
-      });
+      const staff = this.ctx.staffOffset + s;
+      this.builder.addBarline(staff, { at: this.here(atMeasureEnd ? "end" : 0), kind });
+      if (atMeasureEnd) {
+        this.measures.endBarlines[this.measureIdx]?.add(staff);
+      }
     }
   }
 }
@@ -762,155 +698,54 @@ export function readMusicXml(xmlText: string): Score {
   const partNames = readPartNames(partList);
   const groupDrafts = readPartGroupDrafts(partList);
 
-  const draft: ScoreDraft = {
-    drafts: [],
-    measureLengths: [],
-    timeSignatures: [],
-    labels: [],
-    hairpins: [],
-    slurs: [],
-    ties: [],
-  };
-
   // 譜表の番号は <part-list> の順ではなく <part> の出現順で決まるので、括弧の範囲は
   // 全パートを見終えてから解決する。
   const rangeByPartId = new Map<string, StaffRange>();
-  const parts: Array<{ id: string; name: string; staffCount: number }> = [];
-
+  const parts: Array<PartInit> = [];
+  const contexts: Array<{ node: XNode; ctx: PartContext }> = [];
   let staffOffset = 0;
-  for (const partNode of childrenNamed(root, "part")) {
-    const staffCount = countStaves(partNode);
-    const partId = attr(partNode, "id") ?? "";
+  for (const node of childrenNamed(root, "part")) {
+    const staffCount = countStaves(node);
+    const partId = attr(node, "id") ?? "";
     const name = partNames.get(partId) ?? "";
     if (partId) {
       rangeByPartId.set(partId, { start: staffOffset, count: staffCount });
     }
+    contexts.push({ node, ctx: { staffOffset, staffCount, isFirstPart: parts.length === 0 } });
     parts.push({
       id: partId || `staff-${staffOffset}`,
       name: name.length > 0 ? name : `Staff ${staffOffset + 1}`,
       staffCount,
     });
-    new PartWalker({ staffOffset, staffCount, isFirstPart: parts.length === 1 }, draft).walk(
-      partNode,
-    );
     staffOffset += staffCount;
   }
 
-  return assemble(parts, resolvePartGroups(groupDrafts, rangeByPartId), draft);
-}
-
-function assemble(
-  parts: Array<{ id: string; name: string; staffCount: number }>,
-  partGroups: Array<PartGroup>,
-  draft: ScoreDraft,
-): Score {
   const builder = createScoreBuilder(parts);
+  const measures: MeasureDrafts = { lengths: [], timeSignatures: [], labels: [], endBarlines: [] };
+  for (const { node, ctx } of contexts) {
+    new PartWalker(ctx, measures, builder).walk(node);
+  }
 
-  const measureStarts: Array<number> = [];
-  let acc = 0;
-  for (let i = 0; i < draft.measureLengths.length; i++) {
-    const ticks = draft.measureLengths[i] ?? 0;
-    measureStarts[i] = acc;
-    builder.addMeasure({
-      label: draft.labels[i] ?? String(i + 1),
-      startTick: acc,
+  let startTick = 0;
+  measures.lengths.forEach((ticks, i) => {
+    const { serial } = builder.addMeasure({
+      label: measures.labels[i] ?? String(i + 1),
+      startTick,
       ticks,
-      timeSignature: draft.timeSignatures[i] ?? null,
+      timeSignature: measures.timeSignatures[i] ?? null,
     });
-    acc += ticks;
-  }
-  const tickOf = (p: Placed): number => {
-    const start = measureStarts[p.measureIdx] ?? 0;
-    return p.atMeasureEnd ? start + (draft.measureLengths[p.measureIdx] ?? 0) : start + p.localTick;
-  };
+    startTick += ticks;
 
-  // MusicXML は普通の小節線を書かない（<barline> は特別な線のときだけ現れる）。MuseScore から
-  // 読んだ Score はすべての小節の終わりに小節線を持つので、書かれていない終わりの線を補って揃える。
-  const staffCount = parts.reduce((n, p) => n + p.staffCount, 0);
-  const endBarlines = new Set<string>();
-  for (const d of draft.drafts) {
-    if (d.type === "barline" && d.atMeasureEnd) {
-      endBarlines.add(`${d.measureIdx}:${d.staff}`);
-    }
-  }
-  for (let measureIdx = 0; measureIdx < draft.measureLengths.length; measureIdx++) {
-    for (let staff = 0; staff < staffCount; staff++) {
-      if (endBarlines.has(`${measureIdx}:${staff}`)) {
-        continue;
+    // MusicXML は普通の小節線を書かない（<barline> は特別な線のときだけ現れる）。MuseScore から
+    // 読んだ Score はすべての小節の終わりに小節線を持つので、書かれていない終わりの線を補って揃える。
+    for (let staff = 0; staff < staffOffset; staff++) {
+      if (!measures.endBarlines[i]?.has(staff)) {
+        builder.addBarline(staff, { at: { measure: serial, offset: "end" }, kind: "other" });
       }
-      draft.drafts.push({
-        type: "barline",
-        measureIdx,
-        localTick: 0,
-        atMeasureEnd: true,
-        staff,
-        kind: "other",
-      });
     }
+  });
+  for (const group of resolvePartGroups(groupDrafts, rangeByPartId)) {
+    builder.addPartGroup(group);
   }
-
-  for (const d of draft.drafts) {
-    const at = { tick: tickOf(d), measure: d.measureIdx + 1 };
-    switch (d.type) {
-      case "chord":
-        builder.addChord(d.staff, d.voice, {
-          ...at,
-          duration: d.duration,
-          tuplet: d.tuplet,
-          fermata: d.fermata,
-          notes: d.notes,
-          articulations: [...d.articulations].sort(),
-        });
-        break;
-      case "rest":
-        builder.addRest(d.staff, d.voice, {
-          ...at,
-          duration: d.duration,
-          tuplet: d.tuplet,
-          fermata: d.fermata,
-        });
-        break;
-      case "key":
-        builder.addKeySignature(d.staff, { ...at, fifths: d.fifths });
-        break;
-      case "barline":
-        builder.addBarline(d.staff, { ...at, kind: d.kind });
-        break;
-      case "annotation":
-        builder.addAnnotation({
-          ...at,
-          scope: { type: "staff", staff: d.staff },
-          text: d.text,
-          hints: d.hints,
-        });
-        break;
-    }
-  }
-
-  for (const s of draft.slurs) {
-    builder.addSlur({
-      staff: s.staff,
-      voice: s.voice,
-      startTick: tickOf(s.start),
-      endTick: tickOf(s.end),
-    });
-  }
-  for (const t of draft.ties) {
-    builder.addTie({
-      staff: t.staff,
-      voice: t.voice,
-      startTick: tickOf(t.start),
-      endTick: tickOf(t.end),
-      startPitch: t.startPitch,
-      endPitch: t.endPitch,
-    });
-  }
-  for (const h of draft.hairpins) {
-    builder.addHairpin({ staff: h.staff, startTick: tickOf(h.start), endTick: tickOf(h.end) });
-  }
-  for (const g of partGroups) {
-    builder.addPartGroup(g);
-  }
-
   return builder.finish();
 }

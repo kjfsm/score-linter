@@ -180,7 +180,7 @@ describe("mergeable-tie", () => {
       tied(
         [
           chord(0, EIGHTH),
-          chord(240, EIGHTH, { articulations: ["Staccato"] }),
+          chord(240, EIGHTH, { articulations: ["staccato"] }),
           chord(480, DOTTED_HALF),
         ],
         [0, 240],

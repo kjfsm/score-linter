@@ -1,4 +1,5 @@
-export type { AnnotationInit, ChordInit, PartInit, RestInit, ScoreBuilder } from "./builder.ts";
+export type { Articulation, KnownArticulation } from "./articulation.ts";
+export type { AnnotationInit, At, ChordInit, PartInit, RestInit, ScoreBuilder } from "./builder.ts";
 export { createScoreBuilder } from "./builder.ts";
 export { TICKS_PER_QUARTER, TICKS_PER_WHOLE } from "./constants.ts";
 export type { AnnotationHints } from "./interpret.ts";

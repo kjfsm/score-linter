@@ -19,9 +19,9 @@ describe("slur-tie-articulation-consistency", () => {
     const score = buildScore({
       parts: names("Vn1", "Vn2"),
       chords: [
-        { staff: 0, tick: 0, duration: q, articulations: ["Staccato"] },
+        { staff: 0, tick: 0, duration: q, articulations: ["staccato"] },
         { staff: 0, tick: 480, duration: q },
-        { staff: 1, tick: 0, duration: q, articulations: ["Staccato"] },
+        { staff: 1, tick: 0, duration: q, articulations: ["staccato"] },
         { staff: 1, tick: 480, duration: q },
       ],
     });
@@ -32,7 +32,7 @@ describe("slur-tie-articulation-consistency", () => {
     const score = buildScore({
       parts: names("Vn1", "Vn2"),
       chords: [
-        { staff: 0, tick: 0, duration: q, articulations: ["Staccato"] },
+        { staff: 0, tick: 0, duration: q, articulations: ["staccato"] },
         { staff: 1, tick: 0, duration: q },
       ],
     });
@@ -82,8 +82,8 @@ describe("slur-tie-articulation-consistency", () => {
     const score = buildScore({
       parts: names("Vc", "Cb"),
       chords: [
-        { staff: 0, tick: 0, duration: q, articulations: ["上スタッカート"] },
-        { staff: 1, tick: 0, duration: q, articulations: ["上アクセント"] },
+        { staff: 0, tick: 0, duration: q, articulations: ["staccato"] },
+        { staff: 1, tick: 0, duration: q, articulations: ["accent"] },
       ],
     });
     expect(run(score)).toHaveLength(1);
@@ -93,7 +93,7 @@ describe("slur-tie-articulation-consistency", () => {
     const score = buildScore({
       parts: names("Vn1", "Vn2"),
       chords: [
-        { staff: 0, tick: 0, duration: q, articulations: ["Staccato"] },
+        { staff: 0, tick: 0, duration: q, articulations: ["staccato"] },
         { staff: 1, tick: 0, duration: half },
       ],
     });
@@ -103,7 +103,7 @@ describe("slur-tie-articulation-consistency", () => {
   it("同じ長さでも一方が休符なら同じリズムとみなさない", () => {
     const score = buildScore({
       parts: names("Vn1", "Vn2"),
-      chords: [{ staff: 0, tick: 0, duration: q, articulations: ["Staccato"] }],
+      chords: [{ staff: 0, tick: 0, duration: q, articulations: ["staccato"] }],
       rests: [{ staff: 1, tick: 0, duration: q }],
     });
     expect(run(score)).toHaveLength(0);
@@ -123,7 +123,7 @@ describe("slur-tie-articulation-consistency の比較範囲オプション", () 
         staff,
         tick: 0,
         duration: q,
-        ...(staff === 0 ? { articulations: ["Staccato"] } : {}),
+        ...(staff === 0 ? { articulations: ["staccato"] } : {}),
       })),
     });
 

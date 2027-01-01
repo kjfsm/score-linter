@@ -1,3 +1,4 @@
+import type { Articulation } from "./articulation.ts";
 import { createScoreBuilder } from "./builder.ts";
 import { TICKS_PER_WHOLE } from "./constants.ts";
 import type { AnnotationHints } from "./interpret.ts";
@@ -44,7 +45,7 @@ export interface VoiceEventSpec extends PlacedSpec {
 
 export interface ChordSpec extends VoiceEventSpec {
   notes?: Array<Note>;
-  articulations?: Array<string>;
+  articulations?: Array<Articulation>;
 }
 
 export interface AnnotationSpec extends PlacedSpec, AnnotationHints {
@@ -119,8 +120,12 @@ export function buildScore(spec: ScoreSpec = {}): Score {
     }
     return { tick, measure: serial };
   };
+  const span = (startTick: number, endTick: number) => ({
+    start: place({ tick: startTick }),
+    end: place({ tick: endTick }),
+  });
   const common = (e: VoiceEventSpec) => ({
-    ...place(e),
+    at: place(e),
     duration: e.duration ?? null,
     tuplet: e.tuplet ?? false,
     fermata: e.fermata ?? false,
@@ -137,10 +142,10 @@ export function buildScore(spec: ScoreSpec = {}): Score {
     builder.addRest(r.staff ?? 0, r.voice ?? 0, common(r));
   }
   for (const b of spec.barlines ?? []) {
-    builder.addBarline(b.staff ?? 0, { ...place(b), kind: b.kind });
+    builder.addBarline(b.staff ?? 0, { at: place(b), kind: b.kind });
   }
   for (const k of spec.keySignatures ?? []) {
-    builder.addKeySignature(k.staff ?? 0, { ...place(k), fifths: k.fifths });
+    builder.addKeySignature(k.staff ?? 0, { at: place(k), fifths: k.fifths });
   }
   for (const a of spec.annotations ?? []) {
     const { staff, partId, text, tick: _tick, measure: _measure, ...hints } = a;
@@ -150,16 +155,25 @@ export function buildScore(spec: ScoreSpec = {}): Score {
         : partId !== undefined
           ? { type: "part", partId }
           : { type: "score" };
-    builder.addAnnotation({ ...place(a), scope, text, hints });
+    builder.addAnnotation({ at: place(a), scope, text, hints });
   }
   for (const s of spec.slurs ?? []) {
-    builder.addSlur({ staff: 0, voice: 0, ...s });
+    const { startTick, endTick, ...rest } = s;
+    builder.addSlur({ staff: 0, voice: 0, ...rest, ...span(startTick, endTick) });
   }
   for (const t of spec.ties ?? []) {
-    builder.addTie({ staff: 0, voice: 0, startPitch: null, endPitch: null, ...t });
+    const { startTick, endTick, ...rest } = t;
+    builder.addTie({
+      staff: 0,
+      voice: 0,
+      startPitch: null,
+      endPitch: null,
+      ...rest,
+      ...span(startTick, endTick),
+    });
   }
   for (const h of spec.hairpins ?? []) {
-    builder.addHairpin({ staff: 0, ...h });
+    builder.addHairpin({ staff: h.staff ?? 0, ...span(h.startTick, h.endTick) });
   }
   for (const g of spec.partGroups ?? []) {
     builder.addPartGroup(g);

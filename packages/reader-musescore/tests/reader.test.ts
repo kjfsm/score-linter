@@ -323,19 +323,24 @@ describe("readMuseScore: 小節", () => {
     expect(unreadMeasures).toEqual([]);
   });
 
-  it("アーティキュレーションの配置違いの接頭辞（上・下）を落とす", () => {
+  it("アーティキュレーションの配置違いを落として共通の種類にし、知らない名前は other: で残す", () => {
     const art = (name: string) => ({ subtypeName: () => name });
     const score = read(
       scoreOf([
         measure(0, [
-          segment(0, { 0: chord({ articulations: [art("上スタッカート"), art("アクセント")] }) }),
+          segment(0, {
+            0: chord({
+              articulations: [art("上スタッカート"), art("Accent above"), art("下謎の記号")],
+            }),
+          }),
         ]),
       ]),
     );
     const first = score.staves[0]?.voices[0]?.events[0];
     expect(first?.type === "chord" ? first.articulations : null).toEqual([
-      "スタッカート",
-      "アクセント",
+      "accent",
+      "other:謎の記号",
+      "staccato",
     ]);
   });
 });

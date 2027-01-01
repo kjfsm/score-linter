@@ -1,3 +1,5 @@
+import type { Articulation } from "./articulation.ts";
+
 // JSON.stringify をそのまま通せる純データに保つ。Map・クラス・関数を入れると、
 // プラグインのスナップショットと CLI の --dump-ir が壊れる。
 
@@ -49,7 +51,8 @@ interface VoiceEventBase {
 export interface Chord extends VoiceEventBase {
   type: "chord";
   notes: Array<Note>;
-  articulations: Array<string>;
+  /** 名前順・重複なし。 */
+  articulations: Array<Articulation>;
 }
 
 export interface Rest extends VoiceEventBase {
