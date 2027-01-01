@@ -1,5 +1,9 @@
 # @musescore-linter/web
 
+## 2.6.3
+
+No changes in this release.
+
 ## 2.6.2
 
 ### Patch Changes

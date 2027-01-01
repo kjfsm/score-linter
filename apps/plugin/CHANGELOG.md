@@ -1,5 +1,11 @@
 # musescore-linter-plugin
 
+## 2.6.3
+
+### Patch Changes
+
+- [#214](https://github.com/kjfsm/score-linter/pull/214) [`d35e5b3`](https://github.com/kjfsm/score-linter/commit/d35e5b32a37df53dba99fb35f90c017562aabc7d) Thanks [@kjfsm](https://github.com/kjfsm)! - プラグインで「実行」を2回押すと MuseScore が落ちる不具合を直しました。
+
 ## 2.6.2
 
 ### Patch Changes
