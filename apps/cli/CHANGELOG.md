@@ -1,5 +1,21 @@
 # @musescore-linter/cli
 
+## 2.6.2
+
+### Patch Changes
+
+- [#210](https://github.com/kjfsm/score-linter/pull/210) [`ad0f909`](https://github.com/kjfsm/score-linter/commit/ad0f909669ed84b33b0f809316c70c608871cb87) Thanks [@kjfsm](https://github.com/kjfsm)! - アーティキュレーションの種類を、MuseScore と MusicXML のどちらから読んでも同じ名前にしました。スナップショットと `--dump-score` の `articulations` の値が変わります。英語版の MuseScore で、スタッカートなどの上下の配置が違うだけで食い違いと指摘していたのも直ります。
+
+- [#212](https://github.com/kjfsm/score-linter/pull/212) [`b3f9548`](https://github.com/kjfsm/score-linter/commit/b3f95480ba71afe21045764b778e055c5b09d11c) Thanks [@kjfsm](https://github.com/kjfsm)! - ルールが見る楽譜の形を作り直しました。指摘の内容はほぼ変わりません。変わるのは次の 2 つです。
+
+  - 1 小節目の途中のテンポ変更に複縦線が無いという指摘が、存在しない 0 小節目ではなく 1 小節目に付きます
+  - スナップショットと `--dump-score` の注記は、`scope` の代わりに `staff`（譜表の番号。楽譜全体なら null）を持ちます
+
+- [#213](https://github.com/kjfsm/score-linter/pull/213) [`2e4d426`](https://github.com/kjfsm/score-linter/commit/2e4d4268c4bb7ef49e506f670e2628c686cf9937) Thanks [@kjfsm](https://github.com/kjfsm)! - テンポ表記が最上段以外の譜表に付いているときの検査を直しました。
+
+  - 冒頭のテンポ表記が 2 段目以降にあるとき、`opening-tempo` が「冒頭にテンポ表記がありません」と誤って指摘しなくなります
+  - `tempo-barline` と `duplicate-tempo` も、2 段目以降のテンポ表記を見るようになります。パートごとに同じ表記を書いた楽譜では、1 つの表記として扱います
+
 ## 2.6.1
 
 No changes in this release.
