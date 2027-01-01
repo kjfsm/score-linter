@@ -16,7 +16,13 @@ SMOKE = """
 (function () {
   var settings = api.loadSettings("{}", "{}", "all");
   var host = Object.assign({}, __mock__.host, { curScore: __mock__.duetScore() });
-  var view = api.runLint(host, { settings: settings, measure: true, gcMs: 0, startedAt: Date.now() });
+  // プラグインは同じエンジンで何度も実行される。2 回目以降だけ落ちる不具合があるので、GC を挟んで繰り返す
+  var view = null;
+  for (var run = 0; run < 20; run++) {
+    view = null;
+    gc();
+    view = api.runLint(host, { settings: settings, measure: true, gcMs: 0, startedAt: Date.now() });
+  }
   var session = api.createSnapshotSession();
   session.start(view.run);
   while (!session.step(50)) {}
@@ -47,7 +53,9 @@ def main() -> None:
     bundle_path, mock_path = sys.argv[1], sys.argv[2]
     QCoreApplication([])
     engine = QJSEngine()
-    engine.installExtensions(QJSEngine.Extension.ConsoleExtension)
+    engine.installExtensions(
+        QJSEngine.Extension.ConsoleExtension | QJSEngine.Extension.GarbageCollectionExtension
+    )
 
     # `.pragma library` は QML の import でだけ通る指示で、素の QJSEngine では構文エラーになる
     bundle = open(bundle_path, encoding="utf-8").read().replace(".pragma library", "", 1)
