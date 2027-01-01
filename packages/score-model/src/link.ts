@@ -331,17 +331,12 @@ function link(data: ScoreData): Score {
   };
 }
 
-const linked = new WeakMap<ScoreData, Score>();
-
 /**
- * 保存用の楽譜に相互参照を張る。結果は `data` ごとに覚えておくので、設定を変えて検査し直しても
- * 1 度しか作らない。`data` は組み立てたあと書き換えない前提で、書き換えると古い結果が返る。
+ * 保存用の楽譜に相互参照を張る。
+ *
+ * 結果を `data` をキーにした `WeakMap` に覚えさせないこと。MuseScore の JS エンジン（Qt の QJSEngine）は、
+ * 2 回目の検査で回収済みのキーをたどってアプリごと落ちる（try/catch では拾えない）。
  */
 export function linkScore(data: ScoreData): Score {
-  let score = linked.get(data);
-  if (!score) {
-    score = link(data);
-    linked.set(data, score);
-  }
-  return score;
+  return link(data);
 }

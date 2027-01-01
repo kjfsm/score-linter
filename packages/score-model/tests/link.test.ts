@@ -12,11 +12,6 @@ const g4 = { pitch: 67, tpc: 15, line: 2, accidentalShown: false };
 const linked = (spec: ScoreSpec) => linkScore(buildScore(spec));
 
 describe("linkScore", () => {
-  it("同じ ScoreData からは同じ Score を返す", () => {
-    const data = buildScore({});
-    expect(linkScore(data)).toBe(linkScore(data));
-  });
-
   it("ScoreData は書き換えないので、リンクしたあとも JSON にできる", () => {
     const data = buildScore({ measures: [{}], chords: [{ tick: 0, duration: q, notes: [c4] }] });
     const before = JSON.stringify(data);
