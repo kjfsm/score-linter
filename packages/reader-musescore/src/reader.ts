@@ -4,8 +4,8 @@ import type {
   Score as MsScore,
   PlayingTechniqueTypeName,
   Segment,
-} from "@score-linter/musescore-api-types";
-import type { ConnectedHelpers } from "@score-linter/musescore-plugin-helpers";
+  ConnectedHelpers,
+} from "@score-linter/musescore-plugin-kit";
 import {
   getAnnotationStaffIdx,
   getAnnotationText,
@@ -32,7 +32,7 @@ import {
   staffVoiceToTrack,
   trackToStaffIdx,
   VOICES_PER_STAFF,
-} from "@score-linter/musescore-plugin-helpers";
+} from "@score-linter/musescore-plugin-kit";
 import type {
   AnnotationHints,
   PartGroupSymbol,

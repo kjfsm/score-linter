@@ -2,8 +2,8 @@ import { createLintApp, formatCsv, formatMarkdown, formatText } from "@score-lin
 import type { FileResult, HostDiagnostic, ReportedIssue, Settings } from "@score-linter/lint-app";
 import type { RuleTiming, Severity } from "@score-linter/linter";
 import { builtinRules } from "@score-linter/linter";
-import type { MuseScore } from "@score-linter/musescore-api-types";
-import { connect } from "@score-linter/musescore-plugin-helpers";
+import type { MuseScore } from "@score-linter/musescore-plugin-kit";
+import { connect } from "@score-linter/musescore-plugin-kit";
 import { readMuseScore } from "@score-linter/reader-musescore";
 import type { MuseScoreOrigins } from "@score-linter/reader-musescore";
 import type { Score } from "@score-linter/score-model";

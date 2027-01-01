@@ -53,7 +53,7 @@ export default defineConfig({
       ".agents/**",
       ".claude/**",
       "**/CHANGELOG.md",
-      "packages/musescore-api-types/src/generated/**",
+      "packages/musescore-plugin-kit/src/api/generated/**",
     ],
   },
   lint: {
@@ -127,12 +127,12 @@ export default defineConfig({
       "coverage/**",
       "out/**",
       // tools/musescore-api-types-generator の生成物。手で直さず生成元を直す
-      "packages/musescore-api-types/src/generated/**",
+      "packages/musescore-plugin-kit/src/api/generated/**",
     ],
     overrides: [
       {
         // 生成した列挙型の名前を、手で書いた厳しい型で上書きして出している。
-        files: ["packages/musescore-api-types/src/index.ts"],
+        files: ["packages/musescore-plugin-kit/src/api/index.ts"],
         rules: { "import/export": "off" },
       },
       {

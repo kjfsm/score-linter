@@ -11,8 +11,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tests"
   },
   "dependencies": {
-    "@score-linter/musescore-api-types": "workspace:*",
-    "@score-linter/musescore-plugin-helpers": "workspace:*",
+    "@score-linter/musescore-plugin-kit": "workspace:*",
     "@score-linter/score-model": "workspace:*"
   },
   "devDependencies": {

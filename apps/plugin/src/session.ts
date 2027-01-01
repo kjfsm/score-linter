@@ -1,7 +1,7 @@
 import type { ReportedIssue, Settings, SnapshotWriter } from "@score-linter/lint-app";
 import { createSnapshotWriter } from "@score-linter/lint-app";
 import type { Severity } from "@score-linter/linter";
-import type { MuseScore } from "@score-linter/musescore-api-types";
+import type { MuseScore } from "@score-linter/musescore-plugin-kit";
 
 import { lintCurrentScore } from "./lint.ts";
 import type { LintRun } from "./lint.ts";

@@ -8,10 +8,7 @@
       "entry": ["src/bundle-entry.ts", "scripts/*.ts", "qjs/*.ts"],
       "project": ["src/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts", "qjs/**/*.ts"]
     },
-    "packages/musescore-api-types": {
-      "project": ["src/**/*.ts"]
-    },
-    "packages/musescore-plugin-helpers": {
+    "packages/musescore-plugin-kit": {
       "project": ["src/**/*.ts", "tests/**/*.ts"]
     },
     "tools/musescore-api-types-generator": {

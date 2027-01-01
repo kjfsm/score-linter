@@ -140,21 +140,21 @@ pnpm monorepo です。ビルド・テスト・リリースは Turborepo + Chang
 ルールは MuseScore を知らず、`score-model` の `Score` だけを見ます。同じ `Score` を MuseScore からも
 MusicXML からも組み立てられるので、QML プラグイン・CLI・Web 版のどれからでも同じルールが動きます。
 
-| 場所                                                        | 中身                                                                                |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `apps/plugin`                                               | MuseScore プラグイン（QML と、esbuild で作る ES2017 のバンドル）                    |
-| `apps/cli`                                                  | `score-lint` コマンド（MusicXML / .mxl）                                            |
-| `apps/web`                                                  | ブラウザ完結の Web 版（Cloudflare Workers の static assets）                        |
-| `packages/score-model`                                      | ソースに依存しない楽譜モデル（Score）・問い合わせ関数・注記の解釈・テスト用ビルダー |
-| `packages/reader-musicxml`                                  | MusicXML / .mxl → Score                                                             |
-| `packages/reader-musescore`                                 | 実行中の MuseScore → Score                                                          |
-| `packages/linter`                                           | ルールの定義（`defineRule`）・エンジン（`createLinter`）・組み込みのルール          |
-| `packages/lint-app`                                         | 設定・並べ替え・件数・出力の整形・スナップショットの書き手（ホスト共通）            |
-| `packages/musescore-api-types` / `musescore-plugin-helpers` | MuseScore プラグイン API の型とヘルパ                                               |
-| `tools/musescore-api-types-generator`                       | MuseScore の C++ ヘッダから `musescore-api-types` を生成する                        |
-| `tools/rule-docs`                                           | ルールの `meta` から README の「チェック項目」表を作る（`pnpm docs:rules`）         |
-| `tools/bench`                                               | 手元で回すベンチマーク（`pnpm bench`）                                              |
-| `scripts/`                                                  | CI 用の補助スクリプト                                                               |
+| 場所                                  | 中身                                                                                |
+| ------------------------------------- | ----------------------------------------------------------------------------------- |
+| `apps/plugin`                         | MuseScore プラグイン（QML と、esbuild で作る ES2017 のバンドル）                    |
+| `apps/cli`                            | `score-lint` コマンド（MusicXML / .mxl）                                            |
+| `apps/web`                            | ブラウザ完結の Web 版（Cloudflare Workers の static assets）                        |
+| `packages/score-model`                | ソースに依存しない楽譜モデル（Score）・問い合わせ関数・注記の解釈・テスト用ビルダー |
+| `packages/reader-musicxml`            | MusicXML / .mxl → Score                                                             |
+| `packages/reader-musescore`           | 実行中の MuseScore → Score                                                          |
+| `packages/linter`                     | ルールの定義（`defineRule`）・エンジン（`createLinter`）・組み込みのルール          |
+| `packages/lint-app`                   | 設定・並べ替え・件数・出力の整形・スナップショットの書き手（ホスト共通）            |
+| `packages/musescore-plugin-kit`       | MuseScore プラグイン API の型とヘルパ                                               |
+| `tools/musescore-api-types-generator` | MuseScore の C++ ヘッダから `musescore-plugin-kit` の型を生成する                   |
+| `tools/rule-docs`                     | ルールの `meta` から README の「チェック項目」表を作る（`pnpm docs:rules`）         |
+| `tools/bench`                         | 手元で回すベンチマーク（`pnpm bench`）                                              |
+| `scripts/`                            | CI 用の補助スクリプト                                                               |
 
 ## 使い方
 
@@ -290,7 +290,7 @@ ON/OFF の既定値は、選んだプリセットとルールの段階から決�
 ```bash
 pnpm test     # 全パッケージで vitest を実行（カバレッジの閾値つき）
 pnpm verify   # 検証ゲート全体（CI と同じ）
-pnpm generate:types   # MuseScore の C++ ヘッダから packages/musescore-api-types を生成し直す（版は tools/musescore-api-types-generator/config.json の ref）
+pnpm generate:types   # MuseScore の C++ ヘッダから packages/musescore-plugin-kit/src/api/generated を生成し直す（版は tools/musescore-api-types-generator/config.json の ref）
 ```
 
 ルールは `buildScore()` で組んだ最小の `Score` に対して検証します。MuseScore を起動せずに回帰テストが可能です。

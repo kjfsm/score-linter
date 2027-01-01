@@ -1,4 +1,4 @@
-import type { MuseScore, Score as MsScore } from "@score-linter/musescore-api-types";
+import type { MuseScore, Score as MsScore } from "@score-linter/musescore-plugin-kit";
 
 // reader-musicxml/tests/fixtures/duet.musicxml と同じ楽譜を、MuseScore のプラグイン API の形で
 // 組んだもの。enum の値は実際の MuseScore のどの版とも違う — 焼き込んだ値ではなく、

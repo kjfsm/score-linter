@@ -18,7 +18,7 @@ const configPath = join(pkgRoot, "config.json");
 const raw = await readFile(configPath, "utf8");
 const config = JSON.parse(raw) as Config;
 
-const outDir = resolve(repoRoot, "packages/musescore-api-types/src/generated");
+const outDir = resolve(repoRoot, "packages/musescore-plugin-kit/src/api/generated");
 const cacheDir = resolve(pkgRoot, ".cache");
 
 const result = await generate({

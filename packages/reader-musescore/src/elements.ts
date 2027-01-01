@@ -1,4 +1,4 @@
-import type { BarLineTypeName, Chord, Tie } from "@score-linter/musescore-api-types";
+import type { BarLineTypeName, Chord, Tie } from "@score-linter/musescore-plugin-kit";
 import type { BarlineKind, Note } from "@score-linter/score-model";
 
 const SMUFL_DYNAMIC: Record<string, string> = {
