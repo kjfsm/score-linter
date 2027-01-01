@@ -472,7 +472,7 @@ describe("readMusicXml: 音符情報", () => {
 
   it("articulation を MuseScore 名に正規化する", () => {
     const staccato = chordsOf(readMusicXml(duet), 0)[1];
-    expect(staccato?.articulations).toEqual(["Staccato"]);
+    expect(staccato?.articulations).toEqual(["staccato"]);
   });
 
   it("duration は全音符を 1 とする既約分数になる", () => {

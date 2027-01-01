@@ -1,5 +1,5 @@
 import type { BarLineTypeName, Chord, Tie } from "@score-linter/musescore-api-types";
-import type { BarlineKind, Note } from "@score-linter/score-model";
+import type { Articulation, BarlineKind, KnownArticulation, Note } from "@score-linter/score-model";
 
 const SMUFL_DYNAMIC: Record<string, string> = {
   dynamicPPPPP: "ppppp",
@@ -47,6 +47,26 @@ export function notesOf(chord: Chord): Array<Note> {
     line: note.line,
     accidentalShown: note.accidental != null,
   }));
+}
+
+// subtypeName() は表示言語の名前を返す。ここに無い言語・記号は `other:` として残る。
+const ARTICULATION_BY_NAME = new Map<string, KnownArticulation>([
+  ["accent", "accent"],
+  ["アクセント", "accent"],
+  ["marcato", "marcato"],
+  ["マルカート", "marcato"],
+  ["staccato", "staccato"],
+  ["スタッカート", "staccato"],
+  ["staccatissimo", "staccatissimo"],
+  ["スタッカティッシモ", "staccatissimo"],
+  ["tenuto", "tenuto"],
+  ["テヌート", "tenuto"],
+]);
+
+/** 符尾の向きによる配置の違い（「上スタッカート」「Staccato above」）は、記号としては同じ。 */
+export function articulationOf(name: string): Articulation {
+  const base = name.replace(/^[上下]/, "").replace(/ (?:above|below)$/i, "");
+  return ARTICULATION_BY_NAME.get(base.toLowerCase()) ?? `other:${base}`;
 }
 
 /** タイの両端の音高。端の音符が無いか音高を持たなければ null。 */
